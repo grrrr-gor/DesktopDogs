@@ -562,7 +562,7 @@ let trickFenster = null, trickId = '';
 function oeffneTricks(id) {
   trickId = id;
   if (trickFenster) { trickFenster.close(); trickFenster = null; }
-  const p = screen.getCursorScreenPoint(), wa = screen.getDisplayNearestPoint(p).workArea, b = 236, h = Math.min(698, wa.height - 8);
+  const p = screen.getCursorScreenPoint(), wa = screen.getDisplayNearestPoint(p).workArea, b = 236, h = Math.min(794, wa.height - 8);
   trickFenster = new BrowserWindow({
     width: b, height: h, x: Math.max(wa.x + 4, Math.min(p.x - 20, wa.x + wa.width - b - 4)), y: Math.max(wa.y + 4, Math.min(p.y - h + 10, wa.y + wa.height - h - 4)),
     frame: false, resizable: false, skipTaskbar: true, alwaysOnTop: true, show: false, backgroundColor: '#14313b',

@@ -1597,6 +1597,50 @@ function bewege(H, dt, t, nr) {
   const wk = s.tr[0] * s.trag * 0.6 + s.jetR; // der ganze Hund pendelt um den Griff oben am Nacken
   H.root.rotation.y = s.yaw; H.root.rotation.z = schHuell * Math.sin(t * 24 - 1.1) * 0.06 + wk + Math.sin(s.phase) * 0.075 * s.gang * (H.welpe || 0); // Welpen tapsen
   H.root.position.x += Math.sin(wk) * 1.3 * H.gr; H.root.position.y += (1 - Math.cos(wk)) * 1.3 * H.gr + hebt;
+  // Kunststücke
+  H.root.rotation.order = 'YXZ'; H.root.rotation.x = 0;
+  if (H.brett) H.brett.visible = akt === 'skate'; if (H.springseil) H.springseil.visible = akt === 'seil';
+  if (akt === 'tanz' || akt === 'salto' || akt === 'skate' || akt === 'seil') {
+    s.kunstT = (s.kunstT || 0) + dt; const kt = s.kunstT, u = klemme(1 - s.aktT / (s.aktD || 1), 0, 1), ein = Math.min(1, kt * 3, s.aktT * 3);
+    if (akt === 'tanz') { // wiegt sich im Takt, hüpft leicht, dreht sich hin und her, die Vorderpfoten tippen abwechselnd
+      const w = kt * 7.5;
+      H.root.position.y += Math.abs(Math.sin(w)) * 0.07 * ein * H.gr; H.root.rotation.z += Math.sin(w) * 0.14 * ein;
+      s.yawZ = Math.sin(kt * 1.7) * 1.0;
+      vl.rotation.x -= Math.max(0, Math.sin(w)) * 0.7 * ein; vr.rotation.x -= Math.max(0, -Math.sin(w)) * 0.7 * ein;
+      hl.rotation.z = Math.sin(w) * 0.12 * ein; hr.rotation.z = Math.sin(w) * 0.12 * ein;
+    } else if (akt === 'salto') { // duckt sich, springt ab und dreht sich rückwärts einmal um die Körpermitte
+      const f = klemme((u - 0.18) / 0.64, 0, 1), dr = -Math.PI * 2 * f * f * (3 - 2 * f), mitte = 0.48 * H.gr;
+      const duck = (u < 0.18 ? Math.sin(Math.PI * u / 0.18) : u > 0.82 ? Math.sin(Math.PI * (u - 0.82) / 0.18) : 0) * 0.09 * H.gr;
+      H.root.rotation.x = dr;
+      H.root.position.y += Math.sin(Math.PI * f) * 1.15 * H.gr + mitte * (1 - Math.cos(dr)) - duck;
+      H.root.position.x -= mitte * Math.sin(dr) * Math.sin(s.yaw); H.root.position.z -= mitte * Math.sin(dr) * Math.cos(s.yaw);
+      for (const b of [vl, vr, hl, hr]) b.rotation.x += Math.sin(Math.PI * f) * 0.5;
+    } else if (akt === 'skate') { // steht auf dem Brett und rollt los
+      if (!H.brett) {
+        const g = H.brett = new Group(); H.root.add(g);
+        const deck = new MeshStandardMaterial({ color: 0x3fae5a, roughness: 0.6 }), rolle = new MeshStandardMaterial({ color: 0xf2f2ee, roughness: 0.5 }), achse = new MeshStandardMaterial({ color: 0x9aa3ad, roughness: 0.35, metalness: 0.7 });
+        const l = H.lang * 0.95 + 0.25, zm = (H.vz + H.hz) / 2;
+        glatt(g, geoKugel, deck, [0, -0.045, zm], [0.3, 0.028, l]);
+        for (const z of [-1, 1]) { glatt(g, new BoxGeometry(1, 1, 1), achse, [0, -0.075, zm + z * l * 0.6], [0.5, 0.025, 0.05]); for (const sx of [-1, 1]) glatt(g, new CylinderGeometry(0.055, 0.055, 0.06, 16), rolle, [sx * 0.24, -0.085, zm + z * l * 0.6], [1, 1, 1], [0, 0, Math.PI / 2]); }
+      }
+      const rand = welt.breite / 2 - 1.2, v = 2.6 * Math.min(1, kt * 1.5, s.aktT * 1.5);
+      s.yawZ = s.skDir * 0.5; s.skYaw = zu(kt < 0.05 ? s.yaw : s.skYaw ?? s.yaw, s.skDir * 1.35 * Math.min(1, s.aktT * 2), dt, 5); H.root.rotation.y = s.skYaw; if ((s.x > rand && s.skDir > 0) || (s.x < -rand && s.skDir < 0)) s.skDir = -s.skDir;
+      if (Math.abs(s.skYaw) > 0.9) { s.x += Math.sign(s.skYaw) * v * dt; s.zx = s.x; }
+      H.root.position.y += 0.14 * H.gr + Math.sin(kt * 9) * 0.006; H.root.rotation.z += Math.sin(kt * 2.3) * 0.04;
+      for (const b of [vl, vr]) b.rotation.x -= 0.12; for (const b of [hl, hr]) b.rotation.x += 0.12;
+    } else { // Seilspringen: das Seil schwingt über den Kopf und unter den Pfoten durch
+      if (!H.springseil) {
+        const g = H.springseil = new Group(); g.position.set(0, 0.5, (H.vz + H.hz) / 2); H.root.add(g);
+        const sm = new MeshStandardMaterial({ color: 0xe8508a, roughness: 0.7 }), gm = new MeshStandardMaterial({ color: 0xf2c230, roughness: 0.5 });
+        glatt(g, new TorusGeometry(1, 0.016, 6, 40, Math.PI), sm, [0, 0, 0], [0.95, 1.0, 1]);
+        for (const sx of [-1, 1]) glatt(g, geoKapsel, gm, [sx * 0.95, 0, 0], [0.03, 0.07, 0.03], [0, 0, Math.PI / 2]);
+      }
+      const w = kt * 7; s.yawZ = 0;
+      H.springseil.rotation.x = w * ein; H.springseil.scale.setScalar(Math.max(0.7, H.lang * 0.75 + 0.35));
+      H.root.position.y += Math.max(0, -Math.cos(w)) ** 0.7 * 0.3 * ein * H.gr;
+      for (const b of [vl, vr, hl, hr]) b.rotation.x += Math.max(0, -Math.cos(w)) * 0.3 * ein;
+    }
+  }
   if (s.schwindel > 0 || H.voegel) schwindel(H, dt);
   if (s.rueck > 0.01) {
     const weich = s.rueck * s.rueck * (3 - 2 * s.rueck), a = Math.PI * weich * s.rueckSeite, c = 0.42 + H.tief;
@@ -1840,6 +1884,13 @@ function trick(H, art) {
   const s = H.s;
   if (s.griff || s.hoch > 0 || s.sprung) return;
   lassFallen(H); s.schlafZ = 0; s.spiel = null; s.leck = null; s.lust = 0;
+  const kunst = { tanz: 6, salto: 1.25, dreh: 2.6, streck: 3, skate: 5, seil: 5.6 }[art];
+  if (kunst) { // Kunststücke: Tanzen, Rückwärtssalto, Rute jagen, Strecken, Skateboard fahren, Seilspringen
+    tu(H, art, kunst); s.sitzZ = 0; s.wedelZ = 2; s.wedelT = kunst + 2; s.kunstT = 0;
+    if (art === 'skate') { const rand = welt.breite / 2 - 1.2; s.skDir = s.x > rand - 5 ? -1 : s.x < -rand + 5 ? 1 : (Math.random() < 0.5 ? -1 : 1); }
+    setTimeout(() => wolke(H, '♥', 'herz'), kunst * 1000);
+    return;
+  }
   tu(H, { sitz: 'sitzT', platz: 'platz', pfote: 'pfote', maenn: 'maenn' }[art], art === 'platz' ? 6 : art === 'maenn' ? 5 : 4.5);
   s.sitzZ = art === 'sitz' || art === 'pfote' ? 1 : 0; s.wedelZ = 2; s.wedelT = 6;
   setTimeout(() => wolke(H, '♥', 'herz'), 1500);
