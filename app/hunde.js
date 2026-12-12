@@ -540,7 +540,7 @@ function baueHund(c) {
   glatt(kc, geoKugel, naseM, [0, -0.065, 0.52 + sn], [0.085, 0.06, 0.05]);
   H.zunge = glatt(kc, geoKugel, rosa, [0, -0.3, 0.5 + sn], [0.065, 0.025, 0.085], [0.9, 0, 0]);
 
-  // Augen: flach und matt – große farbige Iris, dunkle Pupille, kein Glanzpunkt
+  // Augen: große farbige Iris, dunkle Pupille, zwei Glanzpunkte, die bei Kulleraugen wachsen
   H.augen = []; H.blicke = []; H.pupillen = []; H.glanz = []; H.boegen = []; H.lidE = []; H.lider = [];
   const lidM = new MeshStandardMaterial({ color: new Color(c.zeichnung === 'maske' ? c.fleck : c.fell).multiplyScalar(0.86), roughness: 0.9 });
   for (const s of [-1, 1]) {
@@ -562,8 +562,8 @@ function baueHund(c) {
     const blick = new Group(); a.add(blick);
     H.pupillen.push(glatt(blick, geoKugel, pupM, [0, 0, 0.04], [0.086, 0.108, 0.045]));
     const glanz = new Group(); glanz.scale.setScalar(0.001); blick.add(glanz);
-    glatt(glanz, geoKugel, weiss, [-0.04, 0.05, 0.078], [0.036, 0.036, 0.014]);
-    glatt(glanz, geoKugel, weiss, [0.04, -0.045, 0.079], [0.018, 0.018, 0.01]);
+    glatt(glanz, geoKugel, weiss, [-0.04, 0.05, 0.078], [0.042, 0.042, 0.014]);
+    glatt(glanz, geoKugel, weiss, [0.04, -0.045, 0.079], [0.022, 0.022, 0.01]);
     H.augen.push(a); H.blicke.push(blick); H.glanz.push(glanz);
     }
   }
@@ -1037,9 +1037,14 @@ function baueHund(c) {
     const mz = new Group(); mz.position.set(0, y0, 0); mz.rotation.set(-0.06, 0, 0.05); kc.add(mz);
     glatt(mz, new SphereGeometry(1, 28, 14, 0, Math.PI * 2, 0, Math.PI / 2), rot, [0, 0, 0], [ax - 0.01, 0.3, az - 0.01]);
     glatt(mz, new TorusGeometry(1, 0.16, 10, 36), ws, [0, 0.01, 0], [ax, az, 0.42], [Math.PI / 2, 0, 0]);
-    [[0.07, 0.3, 0.1, 0.07, 0.17, -0.55], [0.19, 0.37, 0.07, 0.045, 0.16, -1.35], [0.305, 0.345, 0.045, 0.022, 0.13, -2.15]].forEach(([px, py, r1, r2, l, w]) => glatt(mz, new CylinderGeometry(r2, r1, l, 16), rot, [px, py, 0], [1, 1, 1], [0, 0, w]));
-    glatt(mz, geoKugel, rot, [0.13, 0.36, 0], [0.075, 0.075, 0.075]); glatt(mz, geoKugel, rot, [0.25, 0.375, 0], [0.05, 0.05, 0.05]);
-    glatt(mz, geoKugel, ws, [0.375, 0.285, 0], [0.068, 0.068, 0.068]);
+    // der Zipfel ist eine Kette aus drei Gliedern: jedes hängt am vorigen und schwingt bei Bewegung nach
+    const z1 = new Group(); z1.position.set(0.02, 0.24, 0); mz.add(z1);
+    const z2 = new Group(); z2.position.set(0.11, 0.12, 0); z1.add(z2);
+    const z3 = new Group(); z3.position.set(0.12, 0.015, 0); z2.add(z3);
+    glatt(z1, new CylinderGeometry(0.07, 0.1, 0.17, 16), rot, [0.05, 0.06, 0], [1, 1, 1], [0, 0, -0.55]); glatt(z1, geoKugel, rot, [0.11, 0.12, 0], [0.075, 0.075, 0.075]);
+    glatt(z2, new CylinderGeometry(0.045, 0.07, 0.16, 16), rot, [0.06, 0.01, 0], [1, 1, 1], [0, 0, -1.35]); glatt(z2, geoKugel, rot, [0.12, 0.015, 0], [0.05, 0.05, 0.05]);
+    glatt(z3, new CylinderGeometry(0.022, 0.045, 0.13, 16), rot, [0.055, -0.03, 0], [1, 1, 1], [0, 0, -2.15]); glatt(z3, geoKugel, ws, [0.125, -0.09, 0], [0.068, 0.068, 0.068]);
+    H.zipfel = [z1, z2, z3];
   }
   // Schleife: zwei Schlaufen, Knoten, zwei Bänder
   const schleife = (eltern, pos, gr, rz, farbe) => {
@@ -1376,6 +1381,13 @@ function bewege(H, dt, t, nr) {
   H.kinn.position.y = -0.28 - 0.075 * auf;
   H.maul.visible = auf > 0.05; H.maul.scale.y = 0.02 + 0.06 * auf;
   if (H.maulDing) H.maulDing.visible = !s.traegt && !s.spiel && auf < 0.25 && !['friss', 'trink', 'nag', 'schleck', 'gaehn'].includes(akt);
+  if (H.zipfel || H.quaste) { // Mützenzipfel und Quaste: federn Kopfdrehung, Schritt und Sprung nach, jedes Glied etwas später als das vorige
+    const an = (s.ohrW || 0) * 0.9 + Math.sin(s.phase * 2) * 0.16 * s.gang - klemme((s.hochV || 0) * 0.12, -0.5, 0.5) + Math.sin(t * 1.4 + s.ph0) * 0.035;
+    s.hochV = zu(s.hochV || 0, (s.hoch - (s.hochAlt || 0)) / Math.max(dt, 0.001), dt, 12); s.hochAlt = s.hoch;
+    if (!(Math.abs(s.zip1) < 9)) s.zip1 = s.zip2 = s.zip3 = 0; feder(s, 'zip1', an, dt, 14); feder(s, 'zip2', s.zip1, dt, 10); feder(s, 'zip3', s.zip2, dt, 8);
+    if (H.zipfel) { H.zipfel[0].rotation.z = s.zip1 * 0.3; H.zipfel[1].rotation.z = s.zip2 * 0.5; H.zipfel[2].rotation.z = s.zip3 * 0.7; H.zipfel[0].rotation.x = s.zip2 * 0.25; }
+    if (H.quaste) { H.quaste.rotation.z = s.zip2 * 0.5; H.quaste.rotation.x = s.zip3 * 0.6; }
+  }
   if (H.schalEnden) for (const [i, E] of H.schalEnden.entries()) E.rotation.z = E.userData.rz + Math.sin(s.phase + i) * 0.35 * s.gang + (s.ohrW || 0) * 0.5; // Schalenden schwingen beim Laufen
   const schHuell = akt === 'schuettel' ? Math.sin(Math.PI * klemme(1 - s.aktT / (s.aktD || 1), 0, 1)) : 0; // schwillt an, klingt aus
   const schuettel = schHuell * Math.sin(t * 24), schV = schHuell * Math.cos(t * 24) * 24 * 0.55;
@@ -1390,8 +1402,12 @@ function bewege(H, dt, t, nr) {
   feder(s, 'lid', lid, dt, s.blinz < (s.blinzD || 0.2) + 0.5 ? s.blinzW || 30 : 30); // Lider schließen und öffnen weich
   if (e.probe === 'lid') s.lid = [1, 0.6, 0.35, 0.06][hunde.indexOf(H) % 4];
   if (s.blinz < 0) { s.blinzW = 11 + Math.random() * Math.random() * 30; s.blinzD = 3.2 / s.blinzW + Math.random() * 0.1; s.blinz = (Math.random() < 0.15 ? 0.45 : 1.8 + Math.random() * 4.5) + s.blinzD; } // jedes Blinzeln mit eigenem Tempo, manchmal doppelt
+  // Zwinkern: schaut der Hund her, kneift er ab und zu ein Auge zu
+  s.zwink = Math.max(0, (s.zwink || 0) - dt);
+  if (s.guckt && q < 0.3 && !(s.zwink > 0) && !(s.kraul > 0.25) && Math.random() < dt * 0.14) { s.zwink = 0.55; s.zwinkI = Math.random() < 0.5 ? 0 : 1; }
+  s.zwinkL = zu(s.zwinkL ?? 1, s.zwink > 0.2 ? 0.06 : 1, dt, 24);
   for (let i = 0; i < 2; i++) {
-    const offen = klemme(s.lid, 0.05, 1.05), au = H.augen[i];
+    const offen = klemme(i === s.zwinkI ? Math.min(s.lid, s.zwinkL) : s.lid, 0.05, 1.05), au = H.augen[i];
     au.updateWorldMatrix(true, false);
     _v.set(0, -0.15 + 0.33 * offen, 0).applyMatrix4(au.matrixWorld); _f.set(0, -1, 0).transformDirection(au.matrixWorld);
     H.lidE[i].setFromNormalAndCoplanarPoint(_f, _v); H.lider[i].visible = offen < 0.97;
@@ -1400,8 +1416,7 @@ function bewege(H, dt, t, nr) {
     H.blicke[i].position.set(klemme(s.kyZ * 0.05, -0.045, 0.045) * (1 - 0.7 * ku) * (1 - s.schiel) + (i ? -0.05 : 0.05) * s.schiel, klemme(-s.kpZ * 0.06, -0.035, 0.035) * (1 - 0.7 * ku), 0);
     if (H.propeller && i === 0) H.propeller.rotation.y = t * (3 + 14 * Math.min(1, s.gang + s.freude));
     H.pupillen[i].scale.set(0.086 * (1 + 0.42 * ku), 0.108 * (1 + 0.27 * ku), 0.045);
-    H.glanz[i].scale.setScalar(Math.max(0.001, ku));
-    H.glanz[i].visible = ku > 0.05;
+    { const gk = 0.7 + 0.42 * ku; H.glanz[i].scale.set(gk, gk, 1); } // nur in der Fläche: die Glanzpunkte bleiben vor der Pupille
   }
   // Freude: Rute, Zunge, Ohren
   s.musik = zu(s.musik, H.c.musik !== false && bassDa() && q < 0.3 && akt !== 'friss' && akt !== 'trink' && !s.griff ? 1 : 0, dt, akt === 'friss' || akt === 'trink' ? 6 : 1.5); // im Schlaf, beim Fressen und Trinken nickt niemand
