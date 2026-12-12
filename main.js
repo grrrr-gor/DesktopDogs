@@ -175,6 +175,10 @@ let updater = null, updateLaeuft = false;
 async function pruefeUpdate(vonHand) {
   if (fotoZiel || probe || updateLaeuft || !app.isPackaged) return;
   if (!vonHand && e.updates === false) return;
+  if (!fs.existsSync(path.join(__dirname, 'konfig.json'))) { // öffentliche Fassung ohne Update-Dienst
+    if (vonHand && tray) tray.displayBalloon({ title: 'DesktopDogs', content: tx('Diese Fassung aktualisiert sich nicht selbst. Neue Fassungen: github.com/grrrr-gor/DesktopDogs', 'This build does not update itself. New versions: github.com/grrrr-gor/DesktopDogs') });
+    return;
+  }
   try {
     if (!updater) { const k = JSON.parse(fs.readFileSync(path.join(__dirname, 'konfig.json'), 'utf8')); updater = require('./webit-update')({ paket: 'de.webit.desktophunde', version: app.getVersion(), adresse: k.adresse, lesen: k.lesen }); }
     const neu = await updater.pruefe();

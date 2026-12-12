@@ -1,30 +1,39 @@
 # DesktopDogs
 
-Kleine Plüschhunde, die über den Windows-Desktop laufen: Sie sitzen auf Fenstern und der Taskleiste, spielen mit Ball, Knochen und Frisbee, schlafen, bellen, lassen sich hochheben – und fliegen mit Flügeln oder Jetpack.
+**English** · [Deutsch](README.de.md)
 
-*Little plush dogs that roam your Windows desktop: they sit on windows and the taskbar, play with toys, nap, bark, can be picked up – and fly with wings or a jetpack.*
+Little plush dogs that roam your Windows desktop: they sit on windows and the taskbar, play with a ball, bone and frisbee, nap, bark, let you pick them up – and fly with wings or a jetpack.
 
-## Was die App kann
+## Download
 
-- Bis zu sechs Hunde, viele Rassen und Vorlagen, alles einstellbar (Fell, Ohren, Rute, Größe, Wesen)
-- Kleidung und Hüte: Pullover, Uniformen, Smoking, Astronautenanzug mit Helm, Tracht mit Lederhose und Trachtenhut, eigenes Design
-- Zubehör: Napf, Körbchen, Spielzeug, Jetpack, Flügel
-- Die Hunde weichen Vollbildanwendungen aus und lassen Klicks durch – nur über einem Hund greift die Maus
-- Oberfläche auf Deutsch und Englisch
+The ready-to-run app is at [`bin/DesktopDogs.exe`](bin/DesktopDogs.exe): a single file, no installation. Just start it; the dogs appear on your desktop, and the tray icon opens the settings. This build does not update itself – new versions are published here in the repository.
 
-## Starten aus dem Quelltext
+The exe is not code-signed, so Windows SmartScreen asks on first start ("More info" → "Run anyway").
+
+## Features
+
+- Up to six dogs, many breeds and presets, everything adjustable (coat, ears, tail, size, temperament); puppies grow up
+- Clothing and hats: sweaters, uniforms, tuxedo, space suit with helmet, lederhosen outfit with alpine hat, your own design
+- Accessories: bowl, basket, toys, jetpack, wings
+- The dogs hide while an app is in full screen and let clicks pass through – the mouse only grabs when it is over a dog
+- Dogs can be exported to a file and imported again
+- User interface in German and English
+
+## Run from source
 
 ```
 npm install
 npm start
 ```
 
-Voraussetzung: Windows 10/11 und Node.js 20 oder neuer. Die Hunde sind mit three.js als verschmolzene Formen (SDF) gezeichnet; die App läuft unter Electron.
+Requirements: Windows 10/11 and Node.js 20 or newer. The dogs are drawn with three.js as blended shapes (SDF); the app runs on Electron.
 
-## Bauen
+## Build
 
-`npm run einzel` erzeugt eine einzelne, portable `DesktopDogs.exe` unter `out/einzel`. Der Bau liest Adresse und Leseschlüssel eines eigenen Update-Dienstes aus `%USERPROFILE%\.webitapk\schluessel.json`; diese Angaben sind nicht Teil des Repos. `npm start` braucht sie nicht.
+`npm run einzel` produces a single portable `DesktopDogs.exe` in `out/einzel`. Without your own update configuration (`%USERPROFILE%\.webitapk\schluessel.json`) the build automatically comes without self-update.
 
-## Lizenz
+Source comments and identifiers are mostly in German.
 
-MIT – siehe [LICENSE](LICENSE). `app/three.module.js` ist three.js (MIT).
+## License
+
+MIT – see [LICENSE](LICENSE). `app/three.module.js` is three.js (MIT).

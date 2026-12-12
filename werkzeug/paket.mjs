@@ -22,15 +22,18 @@ writeFileSync(ico, Buffer.concat([kopf, daten]));
 
 // Adresse und Leseschlüssel des Stores WEBITapk für die Selbstaktualisierung: nur im Paket, nie im Quelltext
 const { homedir } = await import('node:os'), { rmSync } = await import('node:fs');
-const keys = JSON.parse(readFileSync(join(homedir(), '.webitapk', 'schluessel.json'), 'utf8'));
-writeFileSync(join(wurzel, 'konfig.json'), JSON.stringify({ adresse: keys.adresse, lesen: keys.lesen }));
+// Mit --oeffentlich (oder ohne Schlüsseldatei) entsteht eine Fassung ohne Store-Zugang: sie läuft vollständig, aktualisiert sich aber nicht selbst.
+const schluesselDatei = join(homedir(), '.webitapk', 'schluessel.json'), oeffentlich = process.argv.includes('--oeffentlich') || !existsSync(schluesselDatei);
+rmSync(join(wurzel, 'konfig.json'), { force: true });
+if (!oeffentlich) { const keys = JSON.parse(readFileSync(schluesselDatei, 'utf8')); writeFileSync(join(wurzel, 'konfig.json'), JSON.stringify({ adresse: keys.adresse, lesen: keys.lesen })); }
+console.log(oeffentlich ? 'Fassung ohne Store-Zugang' : 'Fassung mit Selbstaktualisierung');
 // Ohne Netz: ELECTRON_ZIP_DIR zeigt auf einen Ordner mit dem schon geladenen Electron-Paket (z. B. %LOCALAPPDATA%\\electron\\Cache\\…)
 let ziel;
 try {
 ziel = await packager({
   dir: wurzel, out: join(wurzel, 'out'), overwrite: true,
   platform: 'win32', arch: 'x64', name: 'DesktopDogs', icon: ico, asar: true, prune: true,
-  ignore: [/^\/out($|\/)/, /^\/werkzeug($|\/)/, /^\/node_modules($|\/)/, /^\/\.git($|\/)/],
+  ignore: [/^\/out($|\/)/, /^\/bin($|\/)/, /^\/web($|\/)/, /^\/werkzeug($|\/)/, /^\/node_modules($|\/)/, /^\/\.git($|\/)/],
   win32metadata: { CompanyName: 'WE-BIT', FileDescription: 'DesktopDogs', ProductName: 'DesktopDogs' },
   ...(process.env.ELECTRON_ZIP_DIR ? { electronZipDir: process.env.ELECTRON_ZIP_DIR } : {}),
 });
