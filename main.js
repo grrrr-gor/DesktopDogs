@@ -64,7 +64,7 @@ function lade(vorgabe) {
   if (probe === 'alle' || probe === 'spiel' || probe === 'zerr' || probe === 'seil' || probe === 'napf' || probe === 'vergrab' || probe === 'hol' || probe === 'loch') e.spielzeug = SPIELZEUG;
   if (probe === 'film') {
     const S = FILM[filmNr - 1];
-    e.weg = 'leiste'; e.groesse = Number(schalter('hundgroesse')) || 130; e.spielzeug = S.zeug; e.saison = !!S.winter; e.naepfe = []; e.dingOrt = {};
+    e.weg = 'leiste'; e.groesse = Number(schalter('hundgroesse')) || 130; if (schalter('nick')) e.nick = { ...(e.nick || {}), staerke: Number(schalter('nick')) }; e.spielzeug = S.zeug; e.saison = !!S.winter; e.naepfe = []; e.dingOrt = {};
     e.hunde = S.hunde.map(([v, o]) => ({ ...neuerHund(v), ...o }));
     // --hunde=a.json,b.json: eigene Hunde statt der Vorlagen (ab --ab=N der Reihe nach); Kleidung der Szene bleibt, Name und Aussehen kommen aus der Datei
     if (schalter('hunde')) {
@@ -171,7 +171,7 @@ function rahmen() {
   };
 }
 const nurLage = ({ x, y, width, height }) => ({ x, y, width, height });
-const fuerBuehne = () => { const r = rahmen(); ordneNaepfe(); if (probe === 'film' && !filmDaten) filmDaten = { nr: filmNr, bild: filmBild && fs.existsSync(filmBild) ? 'data:image/jpeg;base64,' + fs.readFileSync(filmBild).toString('base64') : '' }; return { film: filmDaten, gast, huetteHund: e.huetteHund || '', nick: nick(), naepfe: e.naepfe, weg: e.weg, groesse: e.groesse, hunde: e.hunde, spielzeug: e.spielzeug, dingOrt: e.dingOrt || {}, stupsen: !!e.stupsen, stunde: e.stunde !== false, saison: e.saison !== false, wuensche: e.wuensche !== false, spuren: e.spuren !== false, updates: e.updates !== false, laut: fotoZiel ? (probe === 'bell' ? 0.01 : 0) : Math.max(0, Math.min(1, Number(e.laut ?? 0.4) || 0)), flaechen: r.flaechen, mitte: r.mitte, probe, mausLust: e.mausLust, tagesform: e.tagesform !== false, pauseMin: e.pauseMin, erinnerungen: e.erinnerungen, en: englisch() }; };
+const fuerBuehne = () => { const r = rahmen(); ordneNaepfe(); if (probe === 'film' && !filmDaten) filmDaten = { nr: filmNr, takt: (() => { try { return JSON.parse(fs.readFileSync(schalter('takt'), 'utf8')); } catch { return null; } })(), bild: filmBild && fs.existsSync(filmBild) ? 'data:image/jpeg;base64,' + fs.readFileSync(filmBild).toString('base64') : '' }; return { film: filmDaten, gast, huetteHund: e.huetteHund || '', nick: nick(), naepfe: e.naepfe, weg: e.weg, groesse: e.groesse, hunde: e.hunde, spielzeug: e.spielzeug, dingOrt: e.dingOrt || {}, stupsen: !!e.stupsen, stunde: e.stunde !== false, saison: e.saison !== false, wuensche: e.wuensche !== false, spuren: e.spuren !== false, updates: e.updates !== false, laut: fotoZiel ? (probe === 'bell' ? 0.01 : 0) : Math.max(0, Math.min(1, Number(e.laut ?? 0.4) || 0)), flaechen: r.flaechen, mitte: r.mitte, probe, mausLust: e.mausLust, tagesform: e.tagesform !== false, pauseMin: e.pauseMin, erinnerungen: e.erinnerungen, en: englisch() }; };
 
 // Setzt die Fensterlage nur, wenn sie sich wirklich geändert hat: wiederholtes Setzen derselben Lage kann das Fenster bei
 // mehreren Bildschirmen mit verschiedener Skalierung um einige Bildpunkte verschieben – dann stünden alle Hunde höher.

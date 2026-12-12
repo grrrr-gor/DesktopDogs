@@ -1,5 +1,6 @@
 // Was sich je Fassung geändert hat – neueste zuerst. Wird im Einstellfenster unter „Was ist neu“ gezeigt.
 window.CHANGELOG = [
+  ['0.5.29', '12.12.2026', ['Beim Fressen und Trinken nicken die Hunde nicht mehr zur Musik', 'Zufallshund: die Tür schwingt ohne Schieflage auf']],
   ['0.5.28', '12.12.2026', ['Zufallshund: eine Tür erscheint, ein zufällig erstellter Hund kommt heraus, bleibt eine einstellbare Zeit und geht durch eine Tür wieder (Desktop und System)']],
   ['0.5.27', '12.12.2026', ['Mehrere Hundehütten: über das Rechtsklick-Menü weitere aufstellen (bis zu vier), jede einzeln zuweisen oder wegstellen']],
   ['0.5.26', '12.12.2026', ['Hundehütte per Rechtsklick einem Hund zuweisen oder für alle freigeben; zugewiesen trägt sie sein Namensschild über dem Eingang']],

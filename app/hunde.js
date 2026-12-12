@@ -1219,7 +1219,7 @@ function bewege(H, dt, t, nr) {
     H.glanz[i].visible = ku > 0.05;
   }
   // Freude: Rute, Zunge, Ohren
-  s.musik = zu(s.musik, H.c.musik !== false && bassDa() && q < 0.3 && !s.griff ? 1 : 0, dt, 1.5);
+  s.musik = zu(s.musik, H.c.musik !== false && bassDa() && q < 0.3 && akt !== 'friss' && akt !== 'trink' && !s.griff ? 1 : 0, dt, akt === 'friss' || akt === 'trink' ? 6 : 1.5); // im Schlaf, beim Fressen und Trinken nickt niemand
   // zur Musik dreht sich der Kopf alle zwei Schläge auf die andere Seite, jeder Hund beginnt auf seiner eigenen
   s.musikDreh = zu(s.musikDreh || 0, s.musik > 0.5 ? (Math.floor((desk.pulsZ || 0) / 2) % 2 ? 1 : -1) * (Math.sin(s.ph0) > 0 ? 1 : -1) * 0.3 * (e.nick ? e.nick.staerke : 1) : 0, dt, 5);
   s.freude = zu(s.freude, q > 0.3 ? 0 : (s.guckt || s.treff > 0 || s.kraul > 0 || s.musik > 0.5) ? 1 : 0.25, dt, 3);
@@ -2720,7 +2720,10 @@ function baueTuer(x) {
   glatt(root, kasten, rahmen, [-(b + st) / 2, h / 2, 0], [st, h + st, 0.14]);
   glatt(root, kasten, rahmen, [(b + st) / 2, h / 2, 0], [st, h + st, 0.14]);
   glatt(root, kasten, rahmen, [0, h + st / 2, 0], [b + 2 * st, st, 0.14]);
-  const angel = new Group(); angel.position.set(-b / 2, 0, 0.05); root.add(angel);
+  // Das Türblatt schwingt nach vorn. Die Kamera schaut leicht von oben; ohne Ausgleich sackte die freie Kante sichtbar ab.
+  // Die Scherung hebt alles, was nach vorn kommt, um genau diesen Betrag: die Tür wirkt wie auf Augenhöhe gesehen.
+  const scher = new Group(); scher.matrixAutoUpdate = false; scher.matrix.set(1, 0, 0, 0, 0, 1, Math.tan(NEIGUNG), 0, 0, 0, 1, 0, 0, 0, 0, 1); root.add(scher);
+  const angel = new Group(); angel.position.set(-b / 2, 0, 0.05); scher.add(angel);
   glatt(angel, kasten, blatt, [b / 2, h / 2, 0], [b, h, 0.06]);
   for (const y of [0.55, 1.5]) glatt(angel, kasten, rahmen, [b / 2, y, 0.035], [b * 0.7, 0.62, 0.012]); // Füllungen
   glatt(angel, geoKugel, knauf, [b - 0.16, h * 0.48, 0.07], [0.07, 0.07, 0.07]);
@@ -3121,7 +3124,7 @@ if (SYMBOL) {
   if (e.probe === 'film') {
     // Aufnahme Bild für Bild: ab dem ersten Schritt läuft eine eigene Uhr (1/30 s je Schritt) auch für Wartezeiten und Zeitmessung
     const echt = performance.now.bind(performance), cT = window.clearTimeout.bind(window), cI = window.clearInterval.bind(window), liste = new Map();
-    let uhr = 0, nr = 1;
+    let uhr = 0, nr = 1, filmStart = null, taktNr = 0;
     window.__filmSchritt = () => {
       if (!filmHand) {
         filmHand = true; uhr = echt(); zuletzt = uhr; performance.now = () => uhr;
@@ -3131,6 +3134,8 @@ if (SYMBOL) {
         window.clearInterval = id => (id < 0 ? liste.delete(-id) : cI(id));
       }
       uhr += 1000 / 30;
+      // --takt=datei.json: Schlagzeiten der Filmmusik (ms ab Aufnahmebeginn), die Hunde nicken genau darauf
+      if (e.film && e.film.takt) { if (filmStart == null) { filmStart = uhr; desk.pulsZ = 3; } while (taktNr < e.film.takt.length && e.film.takt[taktNr] <= uhr - filmStart) { taktNr++; desk.pulsT = uhr; desk.pulsZ++; } }
       for (const [id, z] of [...liste]) if (z.bei <= uhr) { if (z.je) z.bei += z.je; else liste.delete(id); try { z.fn(...z.a); } catch { /* weiter */ } }
       bild(uhr, true);
       return new Promise(f => requestAnimationFrame(() => requestAnimationFrame(() => f(1))));
