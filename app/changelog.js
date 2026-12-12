@@ -1,5 +1,6 @@
 // Was sich je Fassung geändert hat – neueste zuerst. Wird im Einstellfenster unter „Was ist neu“ gezeigt.
 window.CHANGELOG = [
+  ['0.5.37', '13.12.2026', ['Neue Kleidung: Superhelden-Anzug mit Umhang, Hoodie mit Kapuze, Latzhose, Bademantel mit Gürtel', 'Neue Kostüme: Dino mit Zackenkamm, Hai mit Rückenflosse, Skelett']],
   ['0.5.36', '13.12.2026', ['Der Augenglanz lebt: er bleibt bei Kopfdrehungen dem Licht zugewandt, schimmert sacht und blitzt nach dem Blinzeln kurz auf']],
   ['0.5.35', '12.12.2026', ['Zufallshunde lassen sich per Rechtsklick adoptieren und gehören dann fest dazu', 'Der Lichtreflex auf dem Astronautenhelm wandert bei Kopfdrehungen mit und bleibt schräg nach vorn gerichtet', 'Bei mehreren Bildschirmen laufen die Hunde öfter auf den Bildschirm, auf dem gerade weniger los ist']],
   ['0.5.34', '12.12.2026', ['Der Zipfel der Wintermütze schwingt bei Kopfdrehung, Schritt und Sprung mit, ebenso die Quaste am Fez', 'Augen mit zwei Glanzpunkten, die bei Kulleraugen größer werden', 'Schaut ein Hund her, zwinkert er ab und zu mit einem Auge']],

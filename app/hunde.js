@@ -441,6 +441,19 @@ function formMaterial(blobs, bandFarbe) {
 // Flughöhe mit Jetpack: mal dicht über dem Boden, meist auf halber Höhe, öfter auch ganz nach oben (begrenzt die Bildschirmhöhe)
 function jetHoehe() { const w = Math.random(); return w < 0.22 ? 1.2 + Math.random() * 1.8 : w < 0.55 ? 3 + Math.random() * 3.5 : 7 + Math.random() * 14; }
 function baueHund(c) {
+  // Kostüme und weitere Kleidung: Stoff über das eigene Design, die geformten Teile (Kapuze, Gürtel, Stacheln, Flosse) kommen weiter unten dazu
+  const kostuem = c.pulli;
+  { const K = {
+      superheld: { pulliSchnitt: 'anzug', pulliAermel: 1, pulliMuster: 'uni', f: '#2f6fd0', f2: '#f2c230', bund: '#d6302f', pulliEmblem: 'stern', pulliEmblemFarbe: '#f6d24a' },
+      hoodie: { pulliSchnitt: 'pulli', pulliAermel: 1, pulliMuster: 'uni', f: '#7a7f8c', f2: '#ffffff', bund: '#5c606b', pulliEmblem: 'keins' },
+      latzhose: { pulliSchnitt: 'anzug', pulliAermel: 0, pulliMuster: 'uni', f: '#3f6aa8', f2: '#ffffff', bund: '#2f4f80', pulliEmblem: 'keins' },
+      bademantel: { pulliSchnitt: 'pulli', pulliAermel: 1, pulliMuster: 'uni', f: '#f4f1ea', f2: '#ffffff', bund: '#8fb7d9', pulliEmblem: 'keins' },
+      dino: { pulliSchnitt: 'anzug', pulliAermel: 1, pulliMuster: 'punkte', f: '#5aa646', f2: '#3d7f33', bund: '#3d7f33', pulliEmblem: 'keins' },
+      hai: { pulliSchnitt: 'anzug', pulliAermel: 1, pulliMuster: 'uni', f: '#7d93a8', f2: '#ffffff', bund: '#5f7488', pulliEmblem: 'keins' },
+      skelett: { pulliSchnitt: 'anzug', pulliAermel: 1, pulliMuster: 'ringel', f: '#17171c', f2: '#f2f0e6', bund: '#17171c', pulliEmblem: 'keins', pulliDichte: 0.75 },
+    }[c.pulli];
+    if (K) { const { f, f2, bund, ...rest } = K; c = { ...c, pulli: 'eigen', pulliAermelArt: '', pulliKragen: '', pulliEmblemGr: 1, pulliEmblemLage: 0, pulliDichte: 1, ...rest, pulliFarbe: c.pulliFarbe || f, pulliFarbe2: f2, pulliBund: bund }; }
+  }
   // Astronautenanzug: ein weißer ganzer Anzug mit orangefarbenen Bündchen und Abzeichen – gebaut wie ein eigenes Design
   if (c.pulli === 'astronaut') c = { ...c, pulli: 'eigen', pulliSchnitt: 'anzug', pulliAermel: 1, pulliAermelArt: '', pulliMuster: 'uni', pulliKragen: '', pulliFarbe: c.pulliFarbe || '#eef1f4', pulliFarbe2: '#cfd6de', pulliBund: '#e2572b', pulliEmblem: 'kreis', pulliEmblemFarbe: '#2f6fd0', pulliEmblemGr: 1, pulliEmblemLage: 0, pulliDichte: 1 };
   if (c.hals === 'schal') c = { ...c, band: c.halsFarbe || '#d6336c' }; // der Schal ist das Halsband in Schalfarbe, vorn hängen Knoten und Enden
@@ -1029,6 +1042,51 @@ function baueHund(c) {
       glatt(tg, geoKugel, tm, [0, oben + 0.04, 0.02], [0.17, 0.05, 0.2]);
       glatt(tg, geoKugel, tm, [0, oben + 0.1, -0.15], [0.15, 0.07, 0.05]);
       glatt(tg, geoKugel, tm, [0, oben + 0.11, 0.18], [0.07, 0.07, 0.05]);
+    }
+  }
+  if (['superheld', 'hoodie', 'latzhose', 'bademantel', 'dino', 'hai', 'skelett'].includes(kostuem)) {
+    const kg = new Group(); kg.position.set(0, 0.2, 0.35); rumpf.add(kg); // Mitte des Rumpfes
+    const oben = H.bh * 0.96, hz = 0.51 + H.dz + 0.03 * hals - 0.5 * kopfMass - 0.07; // hz: hinterste Stelle des Kopfes
+    const F = (f, r) => new MeshStandardMaterial({ color: f, roughness: r || 0.8, side: 2 }), pf = c.pulliFarbe, pd = '#' + new Color(pf).multiplyScalar(0.72).getHexString();
+    const quer = z => Math.sqrt(Math.max(0.05, 1 - (z / H.lang) ** 2));
+    const ring = (z, mat, d, m) => glatt(kg, new TorusGeometry(1, d, 8, 40), mat, [0, 0, z], [H.bw * quer(z) * m, H.bh * quer(z) * m, 1]);
+    if (kostuem === 'superheld') {
+      if (!c.tragen || c.tragen === 'nichts') { // Umhang, am Hals mit einer goldenen Spange geschlossen
+        glatt(kg, new SphereGeometry(1, 36, 18, 0, Math.PI * 2, 0, Math.PI * 0.5), F(c.pulliBund), [0, 0.03, -0.09], [H.bw * 1.1, H.bh * 1.1, H.lang * 0.98]);
+        glatt(kg, geoKugel, new MeshStandardMaterial({ color: 0xf0c030, roughness: 0.35, metalness: 0.5 }), [0, oben * 0.72, H.lang * 0.62], [0.04, 0.04, 0.03]);
+      }
+      ring(-H.lang * 0.25, F('#f2c230', 0.5), 0.035, 1.05); // Gürtel
+    } else if (kostuem === 'hoodie') { // Kapuze liegt offen im Nacken, darunter der Saum
+      const kap = new Group(); kap.position.set(0, oben + 0.0, hz - 0.03); kap.rotation.x = -1.15; kg.add(kap);
+      glatt(kap, new SphereGeometry(1, 28, 16, 0, Math.PI * 2, 0, Math.PI * 0.55), F(pf), [0, 0, 0], [0.21, 0.19, 0.19]);
+      glatt(kap, new TorusGeometry(1, 0.1, 8, 32), F(pd), [0, -0.03, 0], [0.2, 0.18, 0.2], [Math.PI / 2, 0, 0]);
+      ring(-H.lang * 0.55, F(pd), 0.04, 1.05); // Saum
+      glatt(kg, geoKugel, F(pd), [0, -H.bh * 0.95, H.lang * 0.2], [H.bw * 0.5, 0.05, 0.16]); // Bauchtasche
+    } else if (kostuem === 'latzhose') { // Träger über die Schultern, Messingknöpfe am Latz
+      const mk = new MeshStandardMaterial({ color: 0xe0b040, roughness: 0.35, metalness: 0.6 });
+      for (const sx of [-1, 1]) { const tr = glatt(kg, new TorusGeometry(1, 0.045, 8, 40), F(pd), [sx * H.bw * 0.42, 0, H.lang * 0.45], [H.bw * 0.72, H.bh * quer(H.lang * 0.45) * 1.06, 1], [0, sx * 0.25, 0]); tr.scale.z = 1;
+        glatt(kg, geoKugel, mk, [sx * H.bw * 0.6, H.bh * 0.62, H.lang * 0.5], [0.035, 0.035, 0.025]); }
+      ring(H.lang * 0.12, F(pd), 0.035, 1.04); // Bund
+    } else if (kostuem === 'bademantel') { // Schalkragen, Gürtel mit Knoten und zwei Enden
+      const gf = F(c.pulliBund, 0.9);
+      ring(H.lang * 0.6, F(pf, 0.95), 0.085, 1.03);
+      ring(-H.lang * 0.05, gf, 0.045, 1.05);
+      const kn = new Group(); kn.position.set(H.bw * 1.02, -H.bh * 0.25, -H.lang * 0.05); kg.add(kn);
+      glatt(kn, geoKugel, gf, [0, 0, 0], [0.05, 0.05, 0.05]);
+      for (const z of [-1, 1]) glatt(kn, geoKugel, gf, [0.01, -0.1, z * 0.03], [0.025, 0.09, 0.03], [z * 0.25, 0, -0.1]);
+      ring(-H.lang * 0.6, F(c.pulliBund, 0.9), 0.035, 1.05); // Saum
+    } else if (kostuem === 'dino') { // Zackenkamm vom Scheitel bis zur Kruppe
+      const zm = F(c.pulliFarbe2 || '#3d7f33');
+      const n = 5, z0 = Math.min(hz - 0.06, H.lang * 0.3), z1 = -H.lang * 0.82;
+      for (let i = 0; i < n; i++) { const z = z0 + (z1 - z0) * i / (n - 1), gr = 1 - 0.12 * Math.abs(i - 1.5); glatt(kg, new ConeGeometry(0.1, 0.3, 4), zm, [0, oben * quer(z) + 0.09 * gr, z], [0.45, gr, 1], [-0.25 - 0.25 * i / n, 0, 0]); }
+      for (const [a, gr] of [[0.15, 0.8], [0.6, 1], [1.05, 0.8]]) glatt(kc, new ConeGeometry(0.07, 0.17, 4), zm, [0, R.kh * Math.cos(a) + 0.05 * gr * Math.cos(a), -0.5 * Math.sin(a) - 0.05 * gr * Math.sin(a)], [0.45, gr, 1], [-a, 0, 0]);
+    } else if (kostuem === 'skelett') { // Wirbelsäule aus hellen Knochenperlen über den Rippenstreifen
+      const kn = F('#f2f0e6', 0.6), z0 = Math.min(hz - 0.04, H.lang * 0.4), z1 = -H.lang * 0.85, n = 7;
+      for (let i = 0; i < n; i++) { const z = z0 + (z1 - z0) * i / (n - 1); glatt(kg, geoKugel, kn, [0, oben * quer(z) + 0.015, z], [0.05, 0.035, 0.045]); }
+    } else { // Hai: Rückenflosse
+      const z = Math.min(hz - 0.14, 0);
+      glatt(kg, new ConeGeometry(0.19, 0.46, 14), F(pf), [0, oben * quer(z) + 0.18, z - 0.03], [0.26, 1, 1], [-0.5, 0, 0]);
+      glatt(kg, new SphereGeometry(1, 30, 12, 0, Math.PI * 2, Math.PI * 0.62, Math.PI * 0.38), F('#f4f6f8'), [0, 0, 0], [H.bw * 1.045, H.bh * 1.045, H.lang * 0.9]); // heller Bauch
     }
   }
   if (winter() && (!c.hut || c.hut === 'keiner')) {
