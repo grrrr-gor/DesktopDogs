@@ -49,7 +49,7 @@ const fsK = `
 uniform int uN;
 uniform mat3 uM[MAXB]; uniform vec3 uC[MAXB]; uniform vec3 uRad[MAXB]; uniform vec3 uCol[MAXB]; uniform float uK[MAXB];
 uniform vec4 uSA[MAXB]; uniform vec3 uSACol[MAXB]; uniform vec4 uSB[MAXB]; uniform vec3 uSBCol[MAXB];
-uniform vec3 uDir; uniform vec3 uLicht; uniform float uFuzz; uniform float uGlanz;
+uniform vec3 uDir; uniform vec3 uLicht; uniform float uFuzz; uniform float uGlanz; uniform float uDeck;
 uniform vec4 uBand; uniform vec3 uBandCol; uniform float uKleid; uniform vec3 uKleidCol; uniform float uBandT[MAXB]; uniform vec3 uKleid2; uniform vec3 uKleidBund; uniform vec3 uKleidP; uniform float uKleidT[MAXB]; uniform vec4 uKleidS; uniform vec3 uKleidE; uniform vec4 uKleidA; uniform vec4 uUni; uniform vec3 uUniHemd; uniform vec3 uUniKraw; uniform vec3 uUniMetall; uniform float uRang[6]; uniform sampler2D uMal; uniform float uMalAn; uniform float uMalT[MAXB];
 uniform mat4 modelViewMatrix; uniform mat4 projectionMatrix;
 varying vec3 vP;
@@ -314,6 +314,8 @@ void main(){
   // Glanzlicht: hängt am Licht, nicht an der Form – dreht sich also nicht mit
   float gl = max(dot(n, normalize(uLicht - rd)), 0.0);
   c += uGlanz * sch * (smoothstep(0.955, 0.975, gl) * 0.75 + pow(gl, 24.0) * 0.22);
+  // Ein- und Ausblenden gerastert statt durchscheinend: so bleibt Verdecktes (Lider, Zunge) verdeckt
+  if (uDeck < 0.999 && fract(sin(dot(floor(gl_FragCoord.xy), vec2(12.9898, 78.233))) * 43758.5453) > uDeck) discard;
   gl_FragColor = vec4(c, a);
   vec4 cp = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
   gl_FragDepth = cp.z / cp.w * 0.5 + 0.5;
@@ -429,7 +431,7 @@ function formMaterial(blobs, bandFarbe) {
       uK: { value: feld(MAXB, i => (blobs[i] ? blobs[i].k : 0.05)) },
       uSA: { value: feld(MAXB, i => spot(i, 0)) }, uSACol: { value: feld(MAXB, i => spotFarbe(i, 0)) },
       uSB: { value: feld(MAXB, i => spot(i, 1)) }, uSBCol: { value: feld(MAXB, i => spotFarbe(i, 1)) },
-      uDir: { value: new Vector3(0, 0, -1) }, uLicht: { value: new Vector3(0, 1, 0) }, uFuzz: { value: 0.022 }, uGlanz: { value: 0 },
+      uDir: { value: new Vector3(0, 0, -1) }, uLicht: { value: new Vector3(0, 1, 0) }, uFuzz: { value: 0.022 }, uGlanz: { value: 0 }, uDeck: { value: 1 },
       uBand: { value: new Vector4(0, 1, 0, bandFarbe ? BAND_H : 0) }, uBandCol: { value: new Color(bandFarbe || '#000000') }, uKleid: { value: 0 }, uKleidCol: { value: new Color('#c62f2f') }, uKleid2: { value: new Color('#ffffff') }, uKleidBund: { value: new Color('#ffffff') }, uKleidP: { value: new Vector3() }, uKleidT: { value: feld(MAXB, i => (blobs[i] && blobs[i].kleid) || 0) }, uKleidS: { value: new Vector4() }, uKleidE: { value: new Color('#f6d24a') }, uKleidA: { value: new Vector4(1, 1, 1, 0) }, uUni: { value: new Vector4() }, uUniHemd: { value: new Color('#ffffff') }, uUniKraw: { value: new Color('#111111') }, uUniMetall: { value: new Color('#e6b93a') }, uRang: { value: [0, 0, 0, 0, 0, 0] }, uMal: { value: null }, uMalAn: { value: 0 }, uMalT: { value: feld(MAXB, i => (blobs[i] && blobs[i].mal) || 0) }, uBandT: { value: feld(MAXB, i => (blobs[i] && blobs[i].band ? 1 : 0)) },
     },
   });
@@ -571,12 +573,12 @@ function baueHund(c) {
         const a = helmOhr ? 2.5 : 0.6 + kn * 3.1, lang = 0.11 * gr * (1 + 0.3 * sp); // Knickwinkel der Spitze
         teil(o, { pos: [0, 0.17 * gr, 0], scale: [0.2 * gr * schmal, 0.25 * gr, 0.065], col, k: 0.05 });
         teil(o, { pos: [0, 0.4 * gr + Math.cos(a) * lang * 0.9, Math.sin(a) * lang * 0.9], scale: [0.14 * gr * schmal, lang, 0.035], rot: [a, 0, 0], col, k: 0.07 });
-        glatt(o, geoKugel, ohrInnen, [0, 0.15 * gr, 0.05], [0.125 * gr * schmal, 0.15 * gr, 0.03]);
+        o.userData.innen = glatt(o, geoKugel, ohrInnen, [0, 0.15 * gr, 0.05], [0.125 * gr * schmal, 0.15 * gr, 0.03]);
       } else {
         const hoch = 0.29 * gr * (1 + 0.15 * sp);
         teil(o, { pos: [0, 0.2 * gr, 0], scale: [0.22 * gr * schmal, hoch, 0.075], col, k: 0.05 });
         if (sp > 0.15) teil(o, { pos: [0, 0.2 * gr + hoch * 0.8, 0], scale: [0.075 * gr, (0.03 + 0.13 * sp) * gr, 0.05], col, k: 0.07 });
-        glatt(o, geoKugel, ohrInnen, [0, 0.2 * gr, 0.055], [0.145 * gr * schmal, hoch * 0.66, 0.035]);
+        o.userData.innen = glatt(o, geoKugel, ohrInnen, [0, 0.2 * gr, 0.055], [0.145 * gr * schmal, hoch * 0.66, 0.035]);
       }
     }
     H.ohren.push(o);
@@ -1248,6 +1250,7 @@ function bewege(H, dt, t, nr) {
   for (let i = 0; i < 2; i++) {
     const o = H.ohren[i], sgn = i ? 1 : -1;
     const art = o.userData.art, steht = art === 'steh' || art === 'halb';
+    if (o.userData.innen) o.userData.innen.visible = Math.cos(s.yaw) > -0.25; // von hinten ist das rosa Ohrinnere nicht zu sehen
     if (o.userData.fest) { o.rotation.z = o.userData.rz; o.rotation.x = o.userData.rx || 0; continue; } // im Helm ist kein Platz zum Schwingen
     const weich = (art === 'schlapp' ? 1 : art === 'haeng' ? 0.75 : art === 'halb' ? 0.45 : 0.32) * H.schwung; // wie stark das Ohr nachschwingt
     o.rotation.z = o.userData.rz + (steht ? sgn * (0.12 * (s.guckt ? 1 : 0) + 0.25 * q) : 0) + s.ohrW * weich + (steht ? 0 : sgn * Math.abs(s.ohrX) * weich * 0.5) + sgn * schHuell * (steht ? 0.12 : 0.5) * Math.min(1.5, H.schwung + 0.3);
@@ -2676,7 +2679,7 @@ function passeAn() {
 // Hunde nach den Einstellungen aufstellen; ein geänderter Hund wird neu gebaut und behält Platz und Laune.
 function stelleAuf() {
   const alt = new Map(hunde.map(H => [H.c.id, H]));
-  const liste = e.hunde && e.hunde.length ? e.hunde : [STANDARD];
+  const liste = [...(e.hunde && e.hunde.length ? e.hunde : [STANDARD]), ...(e.gast ? [e.gast] : [])];
   hunde = liste.map((c, i) => {
     const vorher = alt.get(c.id);
     alt.delete(c.id);
@@ -2688,11 +2691,111 @@ function stelleAuf() {
       H.s.x = mitte + (i - (liste.length - 1) / 2) * 2.4; H.s.grund = grundBei(H.s.x); H.s.timer = 0.5 + i * 0.8;
     }
     szene.add(H.root, H.schatten); H.schatten.visible = false; // keine Schattenflecken auf dem Desktop
+    if (c.gast && !vorher) gastKommt(H);
     return H;
   });
   for (const H of alt.values()) { szene.remove(H.root, H.schatten); raeumeAb(H); }
 }
 
+// ── Zufallshund ──────────────────────────────────────────────────────────────────────────────────────────────
+// Eine Tür blendet sich ein und geht auf, der Gast blendet sich ein und läuft heraus; zum Abschied dasselbe rückwärts.
+function setzeDeck(H, d) {
+  H.deck = d;
+  H.root.traverse(o => {
+    const m = o.material; if (!m) return;
+    if (m.uniforms && m.uniforms.uDeck) m.uniforms.uDeck.value = d;
+    else {
+      if (m.userData.deck0 == null) { m.userData.deck0 = m.opacity; m.userData.durch0 = m.transparent; }
+      const raster = d < 1 && !m.userData.durch0; // deckende Teile gerastert, schon durchscheinende (Glas, Schilder) über die Deckkraft
+      if (!!m.alphaHash !== raster) { m.alphaHash = raster; m.needsUpdate = true; }
+      m.opacity = m.userData.deck0 * d;
+    }
+  });
+}
+function baueTuer(x) {
+  const root = new Group(), stoff = f => new MeshStandardMaterial({ color: f, roughness: 0.9, metalness: 0, transparent: true, opacity: 0 });
+  const rahmen = stoff('#8a5a33'), innen = new MeshBasicMaterial({ color: '#1d1410', transparent: true, opacity: 0 }), blatt = stoff('#c98a4b'), knauf = stoff('#f2c84b'), kasten = new BoxGeometry(1, 1, 1);
+  const b = 1.25, h = 2.05, st = 0.11;
+  glatt(root, kasten, innen, [0, h / 2, -0.03], [b, h, 0.02]);
+  glatt(root, kasten, rahmen, [-(b + st) / 2, h / 2, 0], [st, h + st, 0.14]);
+  glatt(root, kasten, rahmen, [(b + st) / 2, h / 2, 0], [st, h + st, 0.14]);
+  glatt(root, kasten, rahmen, [0, h + st / 2, 0], [b + 2 * st, st, 0.14]);
+  const angel = new Group(); angel.position.set(-b / 2, 0, 0.05); root.add(angel);
+  glatt(angel, kasten, blatt, [b / 2, h / 2, 0], [b, h, 0.06]);
+  for (const y of [0.55, 1.5]) glatt(angel, kasten, rahmen, [b / 2, y, 0.035], [b * 0.7, 0.62, 0.012]); // Füllungen
+  glatt(angel, geoKugel, knauf, [b - 0.16, h * 0.48, 0.07], [0.07, 0.07, 0.07]);
+  const z = -(hunde.length + 1) * ABSTAND - 0.6;
+  root.position.set(x, grundBei(x) + z * Math.tan(NEIGUNG), z);
+  szene.add(root);
+  return { root, angel, x, deck: 0, auf: 0, mats: [rahmen, innen, blatt, knauf] };
+}
+function tuerStand(T, deck, auf) {
+  T.deck = deck; T.auf = auf;
+  for (const m of T.mats) m.opacity = deck;
+  T.angel.rotation.y = -1.75 * auf; // schwingt nach hinten in den Raum
+}
+function tuerWeg(T) { szene.remove(T.root); T.root.traverse(gibFrei); }
+window.__gast = () => { const H = hunde.find(A => A.c.gast); return JSON.stringify({ hunde: hunde.length, gast: H ? H.c.name + '/' + H.c.rasse : null, deck: H ? +(H.deck ?? 1).toFixed(2) : null, x: H ? +H.s.x.toFixed(1) : null, spiel: gastSpiel ? gastSpiel.art + ' t=' + gastSpiel.t.toFixed(1) + ' Tür ' + gastSpiel.tuer.deck.toFixed(2) + '/' + gastSpiel.tuer.auf.toFixed(2) : null }); }; // Prüfhilfe
+let gastSpiel = null; // { H, tuer, art: 'kommt' | 'geht', t }
+function gastKommt(H) {
+  const rand = Math.max(1, welt.breite / 2 - 2.5), x = (Math.random() * 2 - 1) * rand;
+  if (gastSpiel && gastSpiel.tuer) tuerWeg(gastSpiel.tuer);
+  H.s.x = H.s.zx = x; H.s.grund = grundBei(x); H.s.laeuft = false; H.s.timer = 4;
+  setzeDeck(H, 0);
+  gastSpiel = { H, tuer: baueTuer(x), art: 'kommt', t: 0 };
+}
+function gastGeht() {
+  const H = hunde.find(A => A.c.gast);
+  if (!H) { if (window.hunde.gastWeg) window.hunde.gastWeg(); return; }
+  if (gastSpiel && gastSpiel.tuer) tuerWeg(gastSpiel.tuer);
+  const rand = Math.max(1, welt.breite / 2 - 2.5), x = klemme(H.s.x + (Math.random() < 0.5 ? -1 : 1) * (2 + Math.random() * 2), -rand, rand);
+  gastSpiel = { H, tuer: baueTuer(x), art: 'geht', t: 0, lauf: 0 };
+}
+const weich = v => { v = klemme(v, 0, 1); return v * v * (3 - 2 * v); };
+// Tiefe in der Tür: der Hund wird kleiner und rückt etwas nach oben, als ginge er in den Raum hinein (k = 1 vorn, 0 ganz hinten)
+function gastTiefe(H, k) {
+  const m = 0.45 + 0.55 * k;
+  H.root.scale.setScalar(H.gr * m);
+  H.root.position.y += (1 - m) * 0.55;
+}
+function gastTakt(dt) {
+  const g = gastSpiel; if (!g) return;
+  if (!hunde.includes(g.H)) { const neu = hunde.find(A => A.c.gast); if (neu) g.H = neu; else { tuerWeg(g.tuer); gastSpiel = null; return; } }
+  const H = g.H, s = H.s, T = g.tuer;
+  g.t += dt;
+  if (g.art === 'kommt') {
+    // 0–0,7 s Tür erscheint · 0,7–1,3 geht auf · 1,2–2,7 der Hund kommt von hinten aus der Tiefe nach vorn (von vorn zu sehen) · dann läuft er los · 3,5–4,1 Tür zu · 4,1–4,8 Tür verschwindet
+    tuerStand(T, weich(g.t / 0.7) * (1 - weich((g.t - 4.1) / 0.7)), weich((g.t - 0.7) / 0.6) * (1 - weich((g.t - 3.5) / 0.6)));
+    setzeDeck(H, weich((g.t - 1.2) / 0.6));
+    if (g.t < 2.8) {
+      s.x = s.zx = T.x; s.laeuft = false; s.timer = Math.max(s.timer, 0.5); s.sitzZ = 0; s.schlafZ = 0; s.yaw = s.yawZ = 0; s.guckt = true;
+      H.root.position.x = T.x; H.root.rotation.y = 0;
+      gastTiefe(H, weich((g.t - 1.2) / 1.5));
+      H.root.position.y += Math.abs(Math.sin(g.t * 9)) * 0.05 * (g.t > 1.2 && g.t < 2.7 ? 1 : 0); // tapst heraus
+    } else if (!g.los) { g.los = true; H.root.scale.setScalar(H.gr); const rand = welt.breite / 2 - 1; los(H, klemme(T.x + (Math.random() < 0.5 ? -1 : 1) * (1.6 + Math.random() * 1.6), -rand, rand), 0, 1.2); s.wedelZ = 2; s.wedelT = 4; }
+    if (g.t >= 4.8) { tuerWeg(T); setzeDeck(H, 1); gastSpiel = null; }
+    return;
+  }
+  // Abschied: Tür erscheint und geht auf, der Hund läuft hin, dreht sich um und geht hinein (von hinten zu sehen), Tür zu und weg
+  if (!g.da) {
+    tuerStand(T, weich(g.t / 0.7), weich((g.t - 0.7) / 0.6));
+    g.lauf -= dt;
+    if (Math.abs(s.x - T.x) < 0.25 && !s.griff && s.hoch < 0.05) { g.da = true; g.t = 0; s.laeuft = false; s.x = s.zx = T.x; g.yaw0 = s.yaw; }
+    else if (g.lauf <= 0 && !s.griff) { g.lauf = 1.2; s.schlafZ = 0; s.sitzZ = 0; s.akt = ''; s.aktT = 0; s.spiel = null; if (s.kante) vonKante(H); los(H, T.x, 0, 1.5); }
+    if (g.t > 30) { g.da = true; g.t = 0; g.yaw0 = s.yaw; } // kommt nicht an (wird z. B. festgehalten): dann eben von dort
+    return;
+  }
+  // 0–0,6 s umdrehen · 0,5–2,0 hineingehen · 1,5–2,1 verschwindet im Dunkeln · 2,1–2,7 Tür zu · 2,6–3,3 Tür verschwindet
+  s.laeuft = false; s.timer = Math.max(s.timer, 0.5); s.x = s.zx = T.x; s.sitzZ = 0; s.guckt = false; s.kyZ = 0;
+  const dreh = weich(g.t / 0.6);
+  s.yaw = s.yawZ = (g.yaw0 || 0) + (Math.PI - (g.yaw0 || 0)) * dreh;
+  H.root.position.x = T.x; H.root.rotation.y = s.yaw;
+  gastTiefe(H, 1 - weich((g.t - 0.5) / 1.5));
+  H.root.position.y += Math.abs(Math.sin(g.t * 9)) * 0.05 * (g.t > 0.5 && g.t < 2 ? 1 : 0);
+  setzeDeck(H, 1 - weich((g.t - 1.5) / 0.6));
+  tuerStand(T, 1 - weich((g.t - 2.6) / 0.7), 1 - weich((g.t - 2.1) / 0.6));
+  if (g.t >= 3.3) { tuerWeg(T); gastSpiel = null; if (window.hunde.gastWeg) window.hunde.gastWeg(); }
+}
 function uebernimm(neu) {
   e = { ...e, ...neu };
   passeAn();
@@ -2747,6 +2850,7 @@ if (SYMBOL) {
   const setzeMaus = (x, y) => { maus.wx = (x - innerWidth / 2) / e.groesse; maus.wy = (innerHeight - y) / e.groesse; };
   if (api) {
     uebernimm(await api.einstellungen());
+    if (api.aufGastGeh) api.aufGastGeh(gastGeht);
     api.aufEinstellungen(uebernimm);
     api.aufMaus(p => {
       if (e.probe === 'demo' || e.probe === 'film' || e.probe === 'stups' || e.probe === 'jagen') return; // im Demovideo führt der nachgestellte Mauszeiger
@@ -2840,7 +2944,7 @@ if (SYMBOL) {
       ev.preventDefault();
       const T = trefferDing(ev.clientX, ev.clientY), H = treffer(ev.clientX, ev.clientY);
       if (T && T.id && (T.fuell != null || T.art === 'huette') && api.napfMenue) api.napfMenue(T.id, T.fuell || 0); // Napf und Hütte: Auffüllen, Zuweisen, Wegstellen
-      else if (T) api.raeumeWeg(T.art); else if (H) api.menue(H.c.id);
+      else if (T) api.raeumeWeg(T.art); else if (H && !H.c.gast) api.menue(H.c.id);
     });
     if (e.probe === 'bell') { hunde.forEach(H => { H.s.timer = 9; }); setTimeout(() => { hunde.forEach(belle); const H = hunde.find(A => A.bellA); let z = 0; const iv = setInterval(() => { if (!H || ++z > 40) return clearInterval(iv); console.log('PRUEF bell t=' + (H.bellA ? H.bellA.currentTime.toFixed(2) : '-') + ' ton=' + (H.bellA && H.bellH ? (H.bellH[Math.floor(H.bellA.currentTime * 50)] || 0) : '-') + ' maul=' + H.maul.scale.y.toFixed(3) + (H.maul.visible ? ' auf' : ' zu')); }, 60); }, 2500); }
     if (e.probe === 'sabber') hunde.forEach(H => { H.s.timer = 9; H.s.sabber = 9; H.s.sitzZ = 1; H.s.tropf = 2.2; });
@@ -2874,7 +2978,8 @@ if (SYMBOL) {
       document.body.append(hg);
       const warte = ms => new Promise(f => setTimeout(f, ms));
       const ding = art => spielzeug.find(T => T.art === art);
-      const stell = (H, x) => { H.s.x = H.s.zx = x; H.s.laeuft = false; H.s.timer = 1.5; };
+      const K = 130 / e.groesse; // kleinere Hunde: Abstände in der Szene entsprechend weiter
+      const stell = (H, x) => { H.s.x = H.s.zx = x * K; H.s.laeuft = false; H.s.timer = 1.5; };
       const wach = H => { H.s.timer = Math.max(H.s.timer, 1); };
       maus.wx = 0; maus.wy = 9; maus.ruhe = 0;
       (async () => {
@@ -2890,16 +2995,16 @@ if (SYMBOL) {
           setInterval(() => hunde.forEach(H => { if ((H.s.akt === 'friss' || H.s.akt === 'trink') && H.s.aktT < 1) H.s.aktT = 2.5; }), 300);
         } else if (nr === 3 || nr === 11) { // Flug: Jetpack im Astronautenanzug bzw. Flügel
           await warte(900);
-          hunde.forEach((H, i) => setTimeout(() => { if (fliege(H) && H.s.flug) { H.s.flug.dauer = 30; if (H.jet) H.s.flug.h = i ? 2.4 : 4.6; } }, i * 1300));
-          if (nr === 3) setInterval(() => hunde.forEach((H, i) => { if (H.s.flug && Math.random() < 0.35) H.s.flug.h = 1.6 + Math.random() * 4.2; }), 2600);
+          hunde.forEach((H, i) => setTimeout(() => { if (fliege(H) && H.s.flug) { H.s.flug.dauer = 30; if (H.jet) H.s.flug.h = (i ? 2.4 : 4.6) * K; } }, i * 1300));
+          if (nr === 3) setInterval(() => hunde.forEach((H, i) => { if (H.s.flug && Math.random() < 0.35) H.s.flug.h = (1.6 + Math.random() * 4.2) * K; }), 2600);
         } else if (nr === 4) { // Ball werfen und holen
           const T = ding('ball');
-          const wirf = r => { if (!T) return; T.getragen = null; hunde.forEach(A => { if (A.s.traegt === T) A.s.traegt = null; }); T.griff = false; T.x = -r * 1.6; T.hoch = 1.2; T.vx = r * 2.6; T.vy = 3.2; schickeHolen(T); };
+          const wirf = r => { if (!T) return; T.getragen = null; hunde.forEach(A => { if (A.s.traegt === T) A.s.traegt = null; }); T.griff = false; T.x = -r * 1.6 * K; T.hoch = 1.2; T.vx = r * 2.6 * K; T.vy = 3.2; schickeHolen(T); };
           await warte(800); wirf(1); await warte(4300); wirf(-1); await warte(4300); wirf(1);
         } else if (nr === 5) { // Seifenblasen
           await warte(600); seifenblasen(a); await warte(3200); seifenblasen(b); await warte(3500); seifenblasen(a);
         } else if (nr === 6) { // Nickerchen in der Hütte, der Welpe tollt davor
-          const T = ding('huette'); if (T) T.x = 0.9;
+          const T = ding('huette'); if (T) T.x = 0.9 * K;
           stell(a, 0.9); stell(b, -1.2);
           await warte(600); tu(a, 'gaehn', 2.2); tu(b, 'schau', 2); await warte(2400); nickerchen(a); await warte(1500); tu(b, 'dreh', 2.4); await warte(3000); tu(b, 'gaehn', 2.2); await warte(2400); trick(b, 'platz');
         } else if (nr === 7) { // Tracht
@@ -2910,10 +3015,10 @@ if (SYMBOL) {
           await warte(900); beginneZerren(a, true); await warte(7000); beginneZerren(b, true);
         } else if (nr === 9) { // Welpen und Leckerli
           await warte(800);
-          for (const x of [0.9, -1.1, 0.2]) { maus.wx = x; maus.wy = 3.2; wirfLeckerli(); await warte(3300); }
+          for (const x of [0.9, -1.1, 0.2]) { maus.wx = x * K; maus.wy = 3.2; wirfLeckerli(); await warte(3300); }
           hunde.forEach(H => { H.s.timer = 6; H.s.guckt = true; H.s.kullerZ = 1; });
         } else if (nr === 10) { // Mode
-          await warte(700); tu(a, 'dreh', 2.4); await warte(1500); tu(b, 'schau', 2.2); await warte(2200); los(a, 1.2, 0, 1.2); los(b, -1.2, 0, 1.2); await warte(2600); trick(a, 'sitz'); tu(b, 'dreh', 2.4); await warte(3000); trick(b, 'maenn');
+          await warte(700); tu(a, 'dreh', 2.4); await warte(1500); tu(b, 'schau', 2.2); await warte(2200); los(a, 1.2 * K, 0, 1.2); los(b, -1.2 * K, 0, 1.2); await warte(2600); trick(a, 'sitz'); tu(b, 'dreh', 2.4); await warte(3000); trick(b, 'maenn');
         } else if (nr === 12) { // Kraulen im Winter
           await warte(900); streichle(a); a.s.kraulD = 5; await warte(2600); b.s.laeuft = false; b.s.timer = 4; belle(b); await warte(1800); streichle(b); b.s.kraulD = 5; await warte(2800); trick(a, 'pfote'); tu(b, 'schuettel', 1.4);
         }
@@ -2991,9 +3096,11 @@ if (SYMBOL) {
   }
   let zuletzt = performance.now(), hochGemeldet = false, launeT = 1;
   const takt = 1000 / BILDER_JE_SEKUNDE - 2;
-  const bild = jetzt => {
-    requestAnimationFrame(bild);
-    if (jetzt - zuletzt < takt) return;
+  let filmHand = false;
+  const bild = (jetzt, hand) => {
+    if (!hand) requestAnimationFrame(bild);
+    if (filmHand && !hand) return;
+    if (!hand && jetzt - zuletzt < takt) return;
     const dt = Math.min(0.06, (jetzt - zuletzt) / 1000); zuletzt = jetzt;
     const v = Math.hypot(maus.wx - maus.lx, maus.wy - maus.ly) / Math.max(dt, 0.001);
     maus.tempo = zu(maus.tempo, v, dt, 8); maus.lx = maus.wx; maus.ly = maus.wy;
@@ -3007,8 +3114,26 @@ if (SYMBOL) {
     bewegeBlasen(dt); helfer(dt); termineTakt(dt); bewegeSprueche(dt);
     launeT -= dt;
     if (launeT <= 0 && window.hunde && window.hunde.laune) { launeT = 2; window.hunde.laune(hunde.map(H => ({ id: H.c.id, hunger: H.s.hunger, durst: H.s.durst, lust: H.s.lust, muede: H.s.muede || 0 }))); }
-    bewegeSpielzeug(dt); verdeckeTropfen();
+    bewegeSpielzeug(dt); verdeckeTropfen(); gastTakt(dt);
     renderer.render(szene, kamera);
   };
   requestAnimationFrame(bild);
+  if (e.probe === 'film') {
+    // Aufnahme Bild für Bild: ab dem ersten Schritt läuft eine eigene Uhr (1/30 s je Schritt) auch für Wartezeiten und Zeitmessung
+    const echt = performance.now.bind(performance), cT = window.clearTimeout.bind(window), cI = window.clearInterval.bind(window), liste = new Map();
+    let uhr = 0, nr = 1;
+    window.__filmSchritt = () => {
+      if (!filmHand) {
+        filmHand = true; uhr = echt(); zuletzt = uhr; performance.now = () => uhr;
+        window.setTimeout = (fn, ms, ...a) => { liste.set(++nr, { bei: uhr + (ms || 0), fn, a }); return -nr; };
+        window.setInterval = (fn, ms, ...a) => { liste.set(++nr, { bei: uhr + (ms || 1), fn, a, je: Math.max(1, ms || 1) }); return -nr; };
+        window.clearTimeout = id => (id < 0 ? liste.delete(-id) : cT(id));
+        window.clearInterval = id => (id < 0 ? liste.delete(-id) : cI(id));
+      }
+      uhr += 1000 / 30;
+      for (const [id, z] of [...liste]) if (z.bei <= uhr) { if (z.je) z.bei += z.je; else liste.delete(id); try { z.fn(...z.a); } catch { /* weiter */ } }
+      bild(uhr, true);
+      return new Promise(f => requestAnimationFrame(() => requestAnimationFrame(() => f(1))));
+    };
+  }
 }

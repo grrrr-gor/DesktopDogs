@@ -49,7 +49,7 @@
     'Mauszeiger beachten': 'Notice the pointer', 'gar nicht': 'never', 'ab und zu': 'now and then', 'oft': 'often', 'An Pausen erinnern': 'Break reminder', 'aus': 'off',
     'alle 20 Minuten': 'every 20 minutes', 'alle 30 Minuten': 'every 30 minutes', 'alle 45 Minuten': 'every 45 minutes', 'jede Stunde': 'every hour', 'alle 90 Minuten': 'every 90 minutes',
     'Steht der Mauszeiger eine Weile still, kommt ein Hund hin und bettelt. Für die Pause zählt nur die Zeit, in der am Rechner gearbeitet wird.': 'When the pointer rests for a while, a dog comes over and begs. Only time spent working at the computer counts towards the break.',
-    'Kopfnicken zur Musik': 'Nodding to music', 'Die Hunde nicken auf Schläge im gewählten Frequenzbereich. Der Pegel zeigt live, was gerade ankommt; der Strich ist die Schwelle.': 'The dogs nod to beats in the chosen frequency range. The meter shows live what is coming in; the line marks the threshold.', 'Stärke': 'Strength', 'Empfindlichkeit': 'Sensitivity', 'Frequenz von': 'Frequency from', 'Frequenz bis': 'Frequency to', 'Speicherplätze': 'Slots', 'Legt die aktuellen Einstellungen samt Hunden, Spielzeug und Näpfen ab und holt sie später wieder.': 'Stores the current settings including dogs, toys and bowls, and brings them back later.', 'Erinnerungen': 'Reminders', '+ Erinnerung': '+ Reminder', 'Zur eingestellten Uhrzeit bellt ein Hund und zeigt den Text in einer Sprechblase, jeden Tag.': 'At the set time a dog barks and shows the text in a speech bubble, every day.',
+    'Zufallshund': 'Random dog', 'Ab und zu erscheint eine Tür, ein zufällig erstellter Hund kommt heraus, bleibt eine Weile und geht durch eine Tür wieder.': 'Now and then a door appears, a randomly created dog comes out, stays for a while and leaves through a door again.', 'Zufallshund kommt zu Besuch': 'Random dog comes to visit', 'Kommt etwa': 'Comes about', 'Bleibt': 'Stays', 'Jetzt einen vorbeischicken': 'Send one over now', 'Kopfnicken zur Musik': 'Nodding to music', 'Die Hunde nicken auf Schläge im gewählten Frequenzbereich. Der Pegel zeigt live, was gerade ankommt; der Strich ist die Schwelle.': 'The dogs nod to beats in the chosen frequency range. The meter shows live what is coming in; the line marks the threshold.', 'Stärke': 'Strength', 'Empfindlichkeit': 'Sensitivity', 'Frequenz von': 'Frequency from', 'Frequenz bis': 'Frequency to', 'Speicherplätze': 'Slots', 'Legt die aktuellen Einstellungen samt Hunden, Spielzeug und Näpfen ab und holt sie später wieder.': 'Stores the current settings including dogs, toys and bowls, and brings them back later.', 'Erinnerungen': 'Reminders', '+ Erinnerung': '+ Reminder', 'Zur eingestellten Uhrzeit bellt ein Hund und zeigt den Text in einer Sprechblase, jeden Tag.': 'At the set time a dog barks and shows the text in a speech bubble, every day.',
   };
   if (en) {
     document.documentElement.lang = 'en';
@@ -316,6 +316,16 @@
       });
     };
     api.plaetze().then(zeige);
+  }
+  { // Zufallshund
+    const z = { an: false, alleMin: 30, bleibMin: 5, ...(system.zufall || {}) }, min = n => (n >= 60 ? (n / 60) + (en ? (n === 60 ? ' hour' : ' hours') : (n === 60 ? ' Stunde' : ' Stunden')) : n + (en ? (n === 1 ? ' minute' : ' minutes') : (n === 1 ? ' Minute' : ' Minuten')));
+    for (const n of system.gastAlle || []) $('gastAlle').append(new Option((en ? 'every ' : 'alle ') + min(n), n));
+    for (const n of system.gastBleib || []) $('gastBleib').append(new Option(min(n), n));
+    $('gastAn').checked = z.an; $('gastAlle').value = z.alleMin; $('gastBleib').value = z.bleibMin;
+    $('gastAn').onchange = ev => api.setzeSystem({ zufall: { an: ev.target.checked } });
+    $('gastAlle').onchange = ev => api.setzeSystem({ zufall: { alleMin: Number(ev.target.value) } });
+    $('gastBleib').onchange = ev => api.setzeSystem({ zufall: { bleibMin: Number(ev.target.value) } });
+    $('gastJetzt').onclick = () => api.aktion('gastJetzt');
   }
   { // Kopfnicken: Regler und Live-Pegel (gleiche Schlag-Erkennung wie bei den Hunden)
     const n = { staerke: 1, empf: 1, von: 20, bis: 110, ...(system.nick || {}) }, tx = (de, e2) => (en ? e2 : de);

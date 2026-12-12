@@ -64,8 +64,13 @@ function lade(vorgabe) {
   if (probe === 'alle' || probe === 'spiel' || probe === 'zerr' || probe === 'seil' || probe === 'napf' || probe === 'vergrab' || probe === 'hol' || probe === 'loch') e.spielzeug = SPIELZEUG;
   if (probe === 'film') {
     const S = FILM[filmNr - 1];
-    e.weg = 'leiste'; e.groesse = 130; e.spielzeug = S.zeug; e.saison = !!S.winter; e.naepfe = []; e.dingOrt = {};
+    e.weg = 'leiste'; e.groesse = Number(schalter('hundgroesse')) || 130; e.spielzeug = S.zeug; e.saison = !!S.winter; e.naepfe = []; e.dingOrt = {};
     e.hunde = S.hunde.map(([v, o]) => ({ ...neuerHund(v), ...o }));
+    // --hunde=a.json,b.json: eigene Hunde statt der Vorlagen (ab --ab=N der Reihe nach); Kleidung der Szene bleibt, Name und Aussehen kommen aus der Datei
+    if (schalter('hunde')) {
+      const eigene = schalter('hunde').split(',').flatMap(f => { try { return leseHundeDatei(fs.readFileSync(f, 'utf8')); } catch { return []; } }), ab = Number(schalter('ab')) || 0;
+      if (eigene.length) e.hunde = S.hunde.map(([, o], i) => { const { name, schild, schleife, ...kleid } = o; return { ...eigene[(i + ab) % eigene.length], tragen: 'nichts', ...kleid }; }); // Jetpack und Flügel nur in den Flugszenen
+    }
     if (filmNr === 2) e.naepfe = [{ id: 'f1', art: 'napf', x: -0.2, hund: e.hunde[0].id, farbe: '#3aa26b' }, { id: 'f2', art: 'wasser', x: 0.22, hund: e.hunde[1].id, farbe: '' }];
   }
   if (probe === 'demo') {
@@ -118,7 +123,7 @@ function speichere() {
   if (fotoZiel) return;
   try {
     fs.mkdirSync(path.dirname(datei()), { recursive: true });
-    fs.writeFileSync(datei(), JSON.stringify({ huetteHund: e.huetteHund || '', nick: nick(), naepfe: e.naepfe || [], weg: e.weg, groesse: e.groesse, autostart: e.autostart, stupsen: !!e.stupsen, laut: e.laut, stunde: e.stunde !== false, saison: e.saison !== false, wuensche: e.wuensche !== false, spuren: e.spuren !== false, updates: e.updates !== false, spielzeug: e.spielzeug, sprache: e.sprache, dingOrt: e.dingOrt || {}, termine: e.termine !== false, mausLust: e.mausLust, tagesform: e.tagesform !== false, pauseMin: e.pauseMin, erinnerungen: e.erinnerungen, hunde: e.hunde }, null, 2));
+    fs.writeFileSync(datei(), JSON.stringify({ zufall: zufall(), huetteHund: e.huetteHund || '', nick: nick(), naepfe: e.naepfe || [], weg: e.weg, groesse: e.groesse, autostart: e.autostart, stupsen: !!e.stupsen, laut: e.laut, stunde: e.stunde !== false, saison: e.saison !== false, wuensche: e.wuensche !== false, spuren: e.spuren !== false, updates: e.updates !== false, spielzeug: e.spielzeug, sprache: e.sprache, dingOrt: e.dingOrt || {}, termine: e.termine !== false, mausLust: e.mausLust, tagesform: e.tagesform !== false, pauseMin: e.pauseMin, erinnerungen: e.erinnerungen, hunde: e.hunde }, null, 2));
   } catch { /* Einstellungen sind nicht lebenswichtig */ }
 }
 
@@ -143,7 +148,7 @@ let filmDaten = null;
 function rahmen() {
   if (probe === 'film') { // schmales hohes Fenster: 9:16, die Hunde stehen auf der Tischplatte des Hintergrundbilds
     const wa = screen.getPrimaryDisplay().workArea, h = Math.min(1080, wa.height), b = Math.round(h * 9 / 16);
-    return { x: wa.x + Math.round((wa.width - b) / 2), y: wa.y + wa.height - h, width: b, height: h, mitte: b / 2, flaechen: [{ x0: 0, x1: b, boden: Math.round(h * 0.172), hoehe: h }] };
+    return { x: wa.x + Math.round((wa.width - b) / 2), y: wa.y + wa.height - h, width: b, height: h, mitte: b / 2, flaechen: [{ x0: 0, x1: b, boden: Math.round(h * (Number(schalter('boden')) || 0.172)), hoehe: h }] };
   }
   if (probe === 'demo') { // festes kleines Fenster fürs Demovideo
     const wa = screen.getPrimaryDisplay().workArea, b = 1280, h = 480;
@@ -166,7 +171,7 @@ function rahmen() {
   };
 }
 const nurLage = ({ x, y, width, height }) => ({ x, y, width, height });
-const fuerBuehne = () => { const r = rahmen(); ordneNaepfe(); if (probe === 'film' && !filmDaten) filmDaten = { nr: filmNr, bild: filmBild && fs.existsSync(filmBild) ? 'data:image/jpeg;base64,' + fs.readFileSync(filmBild).toString('base64') : '' }; return { film: filmDaten, huetteHund: e.huetteHund || '', nick: nick(), naepfe: e.naepfe, weg: e.weg, groesse: e.groesse, hunde: e.hunde, spielzeug: e.spielzeug, dingOrt: e.dingOrt || {}, stupsen: !!e.stupsen, stunde: e.stunde !== false, saison: e.saison !== false, wuensche: e.wuensche !== false, spuren: e.spuren !== false, updates: e.updates !== false, laut: fotoZiel ? (probe === 'bell' ? 0.01 : 0) : Math.max(0, Math.min(1, Number(e.laut ?? 0.4) || 0)), flaechen: r.flaechen, mitte: r.mitte, probe, mausLust: e.mausLust, tagesform: e.tagesform !== false, pauseMin: e.pauseMin, erinnerungen: e.erinnerungen, en: englisch() }; };
+const fuerBuehne = () => { const r = rahmen(); ordneNaepfe(); if (probe === 'film' && !filmDaten) filmDaten = { nr: filmNr, bild: filmBild && fs.existsSync(filmBild) ? 'data:image/jpeg;base64,' + fs.readFileSync(filmBild).toString('base64') : '' }; return { film: filmDaten, gast, huetteHund: e.huetteHund || '', nick: nick(), naepfe: e.naepfe, weg: e.weg, groesse: e.groesse, hunde: e.hunde, spielzeug: e.spielzeug, dingOrt: e.dingOrt || {}, stupsen: !!e.stupsen, stunde: e.stunde !== false, saison: e.saison !== false, wuensche: e.wuensche !== false, spuren: e.spuren !== false, updates: e.updates !== false, laut: fotoZiel ? (probe === 'bell' ? 0.01 : 0) : Math.max(0, Math.min(1, Number(e.laut ?? 0.4) || 0)), flaechen: r.flaechen, mitte: r.mitte, probe, mausLust: e.mausLust, tagesform: e.tagesform !== false, pauseMin: e.pauseMin, erinnerungen: e.erinnerungen, en: englisch() }; };
 
 // Setzt die Fensterlage nur, wenn sie sich wirklich geändert hat: wiederholtes Setzen derselben Lage kann das Fenster bei
 // mehreren Bildschirmen mit verschiedener Skalierung um einige Bildpunkte verschieben – dann stünden alle Hunde höher.
@@ -266,6 +271,42 @@ function oeffneEinrichten(hundId) {
   einrichtFenster.loadFile(path.join(__dirname, 'app', 'einrichten.html'));
   einrichtFenster.on('closed', () => { einrichtFenster = null; });
 }
+// Zufallshund: kommt etwa alle „alleMin“ Minuten durch eine Tür, bleibt „bleibMin“ Minuten und geht wieder. Er wird nie gespeichert.
+const GAST_ALLE = [5, 10, 20, 30, 60, 120], GAST_BLEIB = [1, 2, 5, 10, 20, 30];
+const zufall = () => { const z = e.zufall && typeof e.zufall === 'object' ? e.zufall : {}; return { an: !!z.an, alleMin: GAST_ALLE.includes(z.alleMin) ? z.alleMin : 30, bleibMin: GAST_BLEIB.includes(z.bleibMin) ? z.bleibMin : 5 }; };
+let gast = null, gastBis = 0, gastNaechst = 0, gastGeht = 0;
+const wuerfle = l => l[Math.floor(Math.random() * l.length)];
+function neuerGast() {
+  const farbe = () => wuerfle(['#d9463e', '#3f8fd6', '#3aa26b', '#f2b632', '#7a4fb5', '#e56fa5', '#2ec4b6', '#e8833a']);
+  const h = { ...neuerHund(wuerfle(Object.keys(VORLAGEN))), name: wuerfle(['Bello', 'Luna', 'Rocky', 'Emma', 'Balu', 'Nala', 'Fips', 'Kira', 'Paul', 'Lotte', 'Oskar', 'Frieda', 'Max', 'Bonnie', 'Sammy', 'Wilma']), band: farbe(), schild: wuerfle(['knochen', 'herz', 'stern', 'rund']) };
+  if (Math.random() < 0.35) h.schleife = wuerfle(['kopf', 'hals', 'ohr']);
+  if (Math.random() < 0.4) { h.pulli = wuerfle(['jacke', 'ringel', 'hawaii', 'smoking', 'weihnacht']); h.pulliFarbe = farbe(); }
+  if (Math.random() < 0.3) h.hut = wuerfle(['stroh', 'zylinder', 'propeller']);
+  if (Math.random() < 0.25) h.welpe = 0.8;
+  const r = saeubere(h); r.id = 'gast' + Date.now().toString(36); r.gast = true;
+  return r;
+}
+function gastKommt() {
+  if (gast || !fenster) return;
+  gast = neuerGast(); gastBis = Date.now() + (probe === 'gast' ? 9000 : zufall().bleibMin * 60000); gastGeht = 0;
+  fenster.webContents.send('einstellungen', fuerBuehne());
+}
+function gastTakt() {
+  const z = zufall(), nun = Date.now();
+  if (gast) {
+    if (!gastGeht && (nun >= gastBis || !z.an && probe !== 'gast' && !gastJetzt)) { gastGeht = nun; if (fenster) fenster.webContents.send('gastGeh'); }
+    else if (gastGeht && nun - gastGeht > 45000) gastWeg(); // die Bühne hat sich nicht gemeldet
+    return;
+  }
+  if (probe === 'gast') return gastKommt(); // Prüflauf: kommt sofort, geht nach neun Sekunden, kommt wieder
+  if (!z.an) { gastNaechst = 0; return; }
+  if (!gastNaechst) gastNaechst = nun + z.alleMin * 60000 * (0.6 + Math.random() * 0.8);
+  if (nun >= gastNaechst && !versteckt && !fotoZiel) gastKommt();
+}
+let gastJetzt = false;
+function gastWeg() { if (!gast) return; gast = null; gastGeht = 0; gastNaechst = 0; gastJetzt = false; if (fenster) fenster.webContents.send('einstellungen', fuerBuehne()); }
+ipcMain.on('gastWeg', ev => { if (fenster && ev.sender === fenster.webContents) gastWeg(); });
+setInterval(gastTakt, 5000);
 // Kopfnicken zur Musik: Stärke des Nickens, Empfindlichkeit (ab welchem Pegel ein Schlag zählt), Frequenzbereich in Hz
 const nick = () => {
   const n = e.nick && typeof e.nick === 'object' ? e.nick : {}, z = (w, v, a, b) => (Number.isFinite(+w) ? Math.max(a, Math.min(b, +w)) : v);
@@ -273,7 +314,7 @@ const nick = () => {
   return { staerke: z(n.staerke, 1, 0, 2.5), empf: z(n.empf, 1, 0.1, 10), von, bis };
 };
 const sendeBass = () => { const n = nick(); try { if (helfer) helfer.stdin.write('bass ' + n.von + ' ' + n.bis + '\n'); } catch { /* Helfer gerade weg */ } };
-const systemStand = () => ({ nick: nick(), mitUpdate: mitUpdate(), spielzeug: e.spielzeug, weg: e.weg, groesse: e.groesse, autostart: e.autostart, stupsen: !!e.stupsen, stunde: e.stunde !== false, saison: e.saison !== false, wuensche: e.wuensche !== false, spuren: e.spuren !== false, updates: e.updates !== false, laut: Number(e.laut ?? 0.4) || 0, mausLust: e.mausLust, tagesform: e.tagesform !== false, pauseMin: e.pauseMin, erinnerungen: e.erinnerungen, groessen: GROESSEN.map(([w, de, en]) => [w, tx(de, en)]), wahl, sprache: englisch() ? 'en' : 'de', sprachWahl: e.sprache, termine: e.termine !== false, deskCalendar: deskDa() });
+const systemStand = () => ({ zufall: zufall(), gastAlle: GAST_ALLE, gastBleib: GAST_BLEIB, nick: nick(), mitUpdate: mitUpdate(), spielzeug: e.spielzeug, weg: e.weg, groesse: e.groesse, autostart: e.autostart, stupsen: !!e.stupsen, stunde: e.stunde !== false, saison: e.saison !== false, wuensche: e.wuensche !== false, spuren: e.spuren !== false, updates: e.updates !== false, laut: Number(e.laut ?? 0.4) || 0, mausLust: e.mausLust, tagesform: e.tagesform !== false, pauseMin: e.pauseMin, erinnerungen: e.erinnerungen, groessen: GROESSEN.map(([w, de, en]) => [w, tx(de, en)]), wahl, sprache: englisch() ? 'en' : 'de', sprachWahl: e.sprache, termine: e.termine !== false, deskCalendar: deskDa() });
 
 function baueMenue() {
   if (!tray) return;
@@ -467,16 +508,15 @@ async function nimmFilm() {
   fs.rmSync(ordner, { recursive: true, force: true }); fs.mkdirSync(ordner, { recursive: true });
   const w0 = Date.now();
   while (fenster && fenster.getTitle() !== 'film-start' && Date.now() - w0 < 15000) await new Promise(f => setTimeout(f, 50));
+  // Bild für Bild: die Bühne rechnet je Aufruf genau 1/30 Sekunde weiter, erst dann wird fotografiert – so ruckelt nichts, egal wie lange das Foto dauert
   let n = 0; const t0 = Date.now();
-  while (fenster && Date.now() - t0 < filmDauer * 1000) {
-    const start = Date.now();
+  while (fenster && n < filmDauer * 30 && Date.now() - t0 < 300000) {
+    await fenster.webContents.executeJavaScript('window.__filmSchritt()');
     const bild = await fenster.webContents.capturePage();
     fs.writeFileSync(path.join(ordner, 'b' + String(n++).padStart(5, '0') + '.jpg'), bild.toJPEG(95));
-    const rest = 33 - (Date.now() - start);
-    if (rest > 0) await new Promise(f => setTimeout(f, rest));
   }
-  const fps = (n / ((Date.now() - t0) / 1000)).toFixed(2);
-  console.log('FILM ' + n + ' Bilder, ' + fps + ' je Sekunde');
+  const fps = '30';
+  console.log('FILM ' + n + ' Bilder in ' + ((Date.now() - t0) / 1000).toFixed(1) + ' s');
   try {
     require('node:child_process').execFileSync('ffmpeg', ['-y', '-framerate', fps, '-i', path.join(ordner, 'b%05d.jpg'), '-vf', 'scale=1080:1920:flags=lanczos,fps=30',
       '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '18', '-movflags', '+faststart', filmZiel], { stdio: 'ignore' });
@@ -605,6 +645,7 @@ ipcMain.on('system', (ev, teil) => {
   if (Array.isArray(teil.erinnerungen)) neu.erinnerungen = saeubereErinnerungen(teil.erinnerungen);
   if (typeof teil.laut === 'number' && teil.laut >= 0 && teil.laut <= 1) neu.laut = teil.laut;
   if (typeof teil.autostart === 'boolean') { neu.autostart = teil.autostart; setzeAutostart(teil.autostart); }
+  if (teil.zufall && typeof teil.zufall === 'object') { e.zufall = { ...zufall(), ...teil.zufall }; neu.zufall = zufall(); gastNaechst = 0; }
   if (teil.nick && typeof teil.nick === 'object') { e.nick = { ...nick(), ...teil.nick }; neu.nick = nick(); }
   aendere(neu);
   if (neu.nick) sendeBass();
@@ -613,13 +654,14 @@ ipcMain.on('system', (ev, teil) => {
 ipcMain.on('aktion', (ev, name) => {
   if (!vomMenue(ev)) return;
   if (name === 'rufen') rufen();
+  if (name === 'gastJetzt') { gastJetzt = true; gastKommt(); }
   if (name === 'zu') einrichtFenster.close();
   if (name === 'beenden') app.quit();
 });
 // Speicherplätze: bis zu fünf Stände der Einstellungen samt Hunden, Spielzeug und Näpfen ablegen und wieder laden.
 // Nicht abgelegt wird, was zum Rechner gehört statt zum Stand: Autostart, Sprache, Aktualisierung, Pause, Erinnerungen.
 const platzDatei = () => path.join(app.getPath('userData'), 'plaetze.json');
-const PLATZ_FELDER = ['nick', 'hunde', 'spielzeug', 'naepfe', 'dingOrt', 'weg', 'groesse', 'stupsen', 'laut', 'stunde', 'saison', 'wuensche', 'spuren', 'termine', 'mausLust', 'tagesform'];
+const PLATZ_FELDER = ['zufall', 'nick', 'hunde', 'spielzeug', 'naepfe', 'dingOrt', 'weg', 'groesse', 'stupsen', 'laut', 'stunde', 'saison', 'wuensche', 'spuren', 'termine', 'mausLust', 'tagesform'];
 function liesPlaetze() {
   let l = []; try { l = JSON.parse(fs.readFileSync(platzDatei(), 'utf8')); } catch { /* noch keine */ }
   return Array.from({ length: 5 }, (_, i) => (Array.isArray(l) && l[i] && l[i].daten && Array.isArray(l[i].daten.hunde) ? l[i] : null));
