@@ -1,5 +1,6 @@
 // Was sich je Fassung geändert hat – neueste zuerst. Wird im Einstellfenster unter „Was ist neu“ gezeigt.
 window.CHANGELOG = [
+  ['0.5.32', '12.12.2026', ['Wintermütze neu: der Fellrand folgt der Kopfform, der Zipfel fällt mit dem Bommel zur Seite', 'Schmetterlingsflügel stehen 45 Grad schräg und sind etwas größer, damit man sie auch von der Seite sieht']],
   ['0.5.31', '12.12.2026', ['Hochwerfen: Hunde mit Flügeln oder Jetpack fangen sich in der Luft und fliegen los', 'Schütteln: dem Hund wird schwindelig, er torkelt und drei gelbe Vögel kreisen um seinen Kopf', 'Kopfhörer: das farbige Polster liegt bei jeder Kopfform auf dem Bügel']],
   ['0.5.30', '12.12.2026', ['Zehn neue Kopfbedeckungen: Piratenhut, Wikingerhelm, Baskenmütze, Fez, Sombrero, Kopfhörer, Stirnband, Einhorn-Horn, Teufelshörner, Katzenohren', 'Engelsflügel sitzen weiter hinten, sind nach hinten geneigt und schlagen wie Vogelflügel (schneller Abschlag, nachlaufende Handschwingen)', 'Unter einem Hut liegt der Haarschopf flach, statt den Hut zu verdecken']],
   ['0.5.29', '12.12.2026', ['Beim Fressen und Trinken nicken die Hunde nicht mehr zur Musik', 'Zufallshund: die Tür schwingt ohne Schieflage auf']],

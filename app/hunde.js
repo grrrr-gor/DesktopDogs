@@ -936,13 +936,13 @@ function baueHund(c) {
       glatt(tg, geoKugel, dunkel, [0, oben + 0.09, 0.03], [0.2, 0.045, 0.1]);
     } else if (c.tragen === 'schmetter') {
       for (const sx of [-1, 1]) {
-        const fg = new Group(); fg.position.set(sx * 0.05, oben - 0.02, 0.0); fg.rotation.set(-0.2, -sx * 0.25, -sx * 0.25); tg.add(fg); (H.fluegel = H.fluegel || []).push({ g: fg, sx, rz: -sx * 0.25, weit: 0.75 });
+        const fg = new Group(); fg.position.set(sx * 0.05, oben - 0.02, -0.1); fg.rotation.set(-0.2, sx * 0.785, -sx * 0.25); fg.scale.setScalar(1.25); tg.add(fg); (H.fluegel = H.fluegel || []).push({ g: fg, sx, rz: -sx * 0.25, weit: 0.75 });
         glatt(fg, geoKugel, tm, [sx * 0.2, 0.3, 0], [0.2, 0.22, 0.016]);
         glatt(fg, geoKugel, tm, [sx * 0.15, 0.06, 0], [0.14, 0.13, 0.016]);
         glatt(fg, geoKugel, weiss, [sx * 0.23, 0.33, 0.012], [0.075, 0.085, 0.012]);
         glatt(fg, geoKugel, dunkel, [sx * 0.16, 0.06, 0.012], [0.05, 0.05, 0.012]);
       }
-      glatt(tg, geoKapsel, dunkel, [0, oben + 0.06, 0.0], [0.025, 0.06, 0.025]);
+      glatt(tg, geoKapsel, dunkel, [0, oben + 0.06, -0.1], [0.025, 0.06, 0.025]);
     } else if (c.tragen === 'umhang') {
       glatt(tg, new SphereGeometry(1, 36, 18, 0, Math.PI * 2, 0, Math.PI * 0.56), tm, [0, 0.02, -0.07], [H.bw * 1.1, H.bh * 1.1, H.lang * 0.98]);
       glatt(tg, geoKugel, new MeshStandardMaterial({ color: 0xf0c030, roughness: 0.35, metalness: 0.5 }), [0, oben * 0.72, H.lang * 0.62], [0.04, 0.04, 0.03]);
@@ -955,11 +955,15 @@ function baueHund(c) {
     }
   }
   if (winter() && (!c.hut || c.hut === 'keiner')) {
-    const mz = new Group(); mz.position.set(-0.03, R.kh * 0.9, 0.1); mz.rotation.set(-0.25, 0, 0.3); mz.scale.setScalar(1.45); kc.add(mz);
+    // Zipfelmütze: der Fellrand folgt der ovalen Kopfform auf Scheitelhöhe, darüber die rote Kuppel, der Zipfel fällt mit dem Bommel zur Seite
     const rot = new MeshStandardMaterial({ color: 0xd32f2f, roughness: 0.8 }), ws = new MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 });
-    glatt(mz, new CylinderGeometry(0.02, 0.2, 0.34, 24), rot, [0, 0.19, 0], [1, 1, 1]);
-    glatt(mz, new TorusGeometry(0.2, 0.05, 10, 28), ws, [0, 0.02, 0], [1, 1, 1], [Math.PI / 2, 0, 0]);
-    glatt(mz, geoKugel, ws, [0.02, 0.38, 0], [0.055, 0.055, 0.055]);
+    const y0 = R.kh * 0.78, q = Math.sqrt(1 - 0.78 * 0.78), ax = R.kw * q + 0.025, az = 0.5 * q + 0.025;
+    const mz = new Group(); mz.position.set(0, y0, 0); mz.rotation.set(-0.06, 0, 0.05); kc.add(mz);
+    glatt(mz, new SphereGeometry(1, 28, 14, 0, Math.PI * 2, 0, Math.PI / 2), rot, [0, 0, 0], [ax - 0.01, 0.3, az - 0.01]);
+    glatt(mz, new TorusGeometry(1, 0.16, 10, 36), ws, [0, 0.01, 0], [ax, az, 0.42], [Math.PI / 2, 0, 0]);
+    [[0.07, 0.3, 0.1, 0.07, 0.17, -0.55], [0.19, 0.37, 0.07, 0.045, 0.16, -1.35], [0.305, 0.345, 0.045, 0.022, 0.13, -2.15]].forEach(([px, py, r1, r2, l, w]) => glatt(mz, new CylinderGeometry(r2, r1, l, 16), rot, [px, py, 0], [1, 1, 1], [0, 0, w]));
+    glatt(mz, geoKugel, rot, [0.13, 0.36, 0], [0.075, 0.075, 0.075]); glatt(mz, geoKugel, rot, [0.25, 0.375, 0], [0.05, 0.05, 0.05]);
+    glatt(mz, geoKugel, ws, [0.375, 0.285, 0], [0.068, 0.068, 0.068]);
   }
   // Schleife: zwei Schlaufen, Knoten, zwei Bänder
   const schleife = (eltern, pos, gr, rz, farbe) => {
