@@ -3,7 +3,7 @@
   const api = window.hunde, s = await api.napfStand(), tx = (de, en) => (s.en ? en : de);
   const huette = s.art === 'huette';
   document.getElementById('was').textContent = huette ? tx('Hundehütte', 'Dog house') : s.art === 'napf' ? tx('Futternapf', 'Food bowl') : tx('Wassernapf', 'Water bowl');
-  if (huette) for (const el of document.querySelectorAll('#stand, [data-was=fuellen], #ft, #farben, #neu, hr')) el.style.display = 'none';
+  if (huette) { for (const el of document.querySelectorAll('#stand, [data-was=fuellen], #ft, #farben, hr')) el.style.display = 'none'; document.getElementById('neu').textContent = tx('Weitere Hütte aufstellen', 'Add another dog house'); }
   const p = Math.round(Math.max(0, Math.min(1, s.fuell)) * 100);
   document.getElementById('balken').style.width = p + '%'; document.getElementById('prozent').textContent = p + ' %';
   document.getElementById('zu').textContent = tx('Zuweisen', 'Assign to');

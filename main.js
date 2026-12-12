@@ -186,13 +186,15 @@ function legeFenster() {
 // Näpfe: mehrere je Art, jeder mit Platz und Besitzer (leer = für alle). Der Schalter „Futternapf/Wassernapf“ bestimmt, ob es welche gibt.
 function ordneNaepfe() {
   const gesehen = new Set();
-  let l = (Array.isArray(e.naepfe) ? e.naepfe : []).filter(n => n && ['napf', 'wasser'].includes(n.art) && typeof n.id === 'string' && n.id && !gesehen.has(n.id) && gesehen.add(n.id)).slice(0, 16)
+  let l = (Array.isArray(e.naepfe) ? e.naepfe : []).filter(n => n && ['napf', 'wasser', 'huette'].includes(n.art) && typeof n.id === 'string' && n.id && !gesehen.has(n.id) && gesehen.add(n.id)).slice(0, 16)
     .map(n => ({ id: n.id.slice(0, 24), art: n.art, x: Number.isFinite(n.x) ? Math.max(-0.5, Math.min(0.5, n.x)) : null, farbe: /^#[0-9a-f]{6}$/i.test(n.farbe || '') ? n.farbe.toLowerCase() : '', hund: (e.hunde || []).some(h => h.id === n.hund) ? n.hund : '' }));
-  for (const art of ['napf', 'wasser']) {
+  // Näpfe und Hütten: je Art beliebig viele, an den Schalter der Art gekoppelt
+  for (const art of ['napf', 'wasser', 'huette']) {
     if (!(e.spielzeug || []).includes(art)) l = l.filter(n => n.art !== art);
-    else if (!l.some(n => n.art === art)) l.push({ id: art + '1', art, x: e.dingOrt && Number.isFinite(e.dingOrt[art]) ? e.dingOrt[art] : null, hund: '' });
+    else if (!l.some(n => n.art === art)) l.push({ id: art + '1', art, x: e.dingOrt && Number.isFinite(e.dingOrt[art]) ? e.dingOrt[art] : null, hund: art === 'huette' && (e.hunde || []).some(h => h.id === e.huetteHund) ? e.huetteHund : '' });
   }
-  if (probe === 'napf' && e.hunde && e.hunde[0]) e.huetteHund = e.hunde[0].id;
+  e.huetteHund = ''; // aus 0.5.26: die Zuweisung steht jetzt an der Hütte selbst
+  if (probe === 'napf' && e.hunde && e.hunde[0]) { const h1 = l.find(n => n.art === 'huette'); if (h1) h1.hund = e.hunde[0].id; }
   if (probe === 'napf' && !l.some(n => n.id === 'p2') && (e.hunde || []).length > 1) { l[0].hund = e.hunde[0].id; l[0].farbe = '#7a4fb5'; l.splice(1, 0, { id: 'p2', art: 'napf', x: null, hund: '', farbe: '#3aa26b' }); l[l.length - 1].hund = e.hunde[1].id; }
   e.naepfe = l;
 }
@@ -534,11 +536,11 @@ function oeffneTricks(id) {
 // Rechtsklick-Menü am Napf: Auffüllen, Zuweisen (ein Hund oder alle), weiteren Napf aufstellen, Wegstellen
 let napfFenster = null, napfWas = { id: '', fuell: 0 };
 function oeffneNapfMenue(id, fuell) {
-  const huette = id === 'huette';
-  const n = huette ? { art: 'huette' } : (e.naepfe || []).find(a => a.id === id); if (!n || (huette && !e.spielzeug.includes('huette'))) return;
+  const n = (e.naepfe || []).find(a => a.id === id); if (!n) return;
+  const huette = n.art === 'huette';
   napfWas = { id, fuell };
   if (napfFenster) { napfFenster.close(); napfFenster = null; }
-  const p = screen.getCursorScreenPoint(), wa = screen.getDisplayNearestPoint(p).workArea, b = 236, h = Math.min(wa.height - 8, (huette ? 152 : 338) + 33 * (e.hunde || []).length);
+  const p = screen.getCursorScreenPoint(), wa = screen.getDisplayNearestPoint(p).workArea, b = 236, h = Math.min(wa.height - 8, (huette ? 190 : 338) + 33 * (e.hunde || []).length);
   napfFenster = new BrowserWindow({
     width: b, height: h, x: Math.max(wa.x + 4, Math.min(p.x - 20, wa.x + wa.width - b - 4)), y: Math.max(wa.y + 4, Math.min(p.y - h + 10, wa.y + wa.height - h - 4)),
     frame: false, resizable: false, skipTaskbar: true, alwaysOnTop: true, show: false, backgroundColor: '#14313b',
@@ -552,14 +554,10 @@ function oeffneNapfMenue(id, fuell) {
   dies.on('closed', () => { if (napfFenster === dies) napfFenster = null; });
 }
 ipcMain.on('napfMenue', (ev, o) => { if (fenster && ev.sender === fenster.webContents && o) oeffneNapfMenue(String(o.id), Number(o.fuell) || 0); });
-ipcMain.handle('napfStand', () => { const n = napfWas.id === 'huette' ? { art: 'huette', hund: (e.hunde || []).some(h => h.id === e.huetteHund) ? e.huetteHund : '' } : (e.naepfe || []).find(a => a.id === napfWas.id) || {}; return { en: englisch(), art: n.art || 'napf', fuell: napfWas.fuell, farbe: n.farbe || '', hund: n.hund || '', hunde: (e.hunde || []).map(h => ({ id: h.id, name: h.name || '' })), mehr: (e.naepfe || []).filter(a => a.art === n.art).length < 6 }; });
+ipcMain.handle('napfStand', () => { const n = (e.naepfe || []).find(a => a.id === napfWas.id) || {}; return { en: englisch(), art: n.art || 'napf', fuell: napfWas.fuell, farbe: n.farbe || '', hund: n.hund || '', hunde: (e.hunde || []).map(h => ({ id: h.id, name: h.name || '' })), mehr: (e.naepfe || []).filter(a => a.art === n.art).length < (n.art === 'huette' ? 4 : 6) }; });
 ipcMain.on('napfWahl', (ev, was) => {
   if (!napfFenster || ev.sender !== napfFenster.webContents) return;
   const id = napfWas.id, n = (e.naepfe || []).find(a => a.id === id); napfFenster.close();
-  if (id === 'huette') { // Hütte: einem Hund zuweisen, für alle freigeben oder wegstellen
-    if (was === 'alle') aendere({ huetteHund: '' }); else if (String(was).startsWith('hund:')) aendere({ huetteHund: was.slice(5) }); else if (was === 'weg') setzeSpielzeug(e.spielzeug.filter(a => a !== 'huette'));
-    return;
-  }
   if (!n) return;
   if (was === 'fuellen') { if (fenster) fenster.webContents.send('napf', { id, was: 'fuellen' }); }
   else if (was === 'alle') aendere({ naepfe: e.naepfe.map(a => a.id === id ? { ...a, hund: '' } : a) });
@@ -621,7 +619,7 @@ ipcMain.on('aktion', (ev, name) => {
 // Speicherplätze: bis zu fünf Stände der Einstellungen samt Hunden, Spielzeug und Näpfen ablegen und wieder laden.
 // Nicht abgelegt wird, was zum Rechner gehört statt zum Stand: Autostart, Sprache, Aktualisierung, Pause, Erinnerungen.
 const platzDatei = () => path.join(app.getPath('userData'), 'plaetze.json');
-const PLATZ_FELDER = ['huetteHund', 'nick', 'hunde', 'spielzeug', 'naepfe', 'dingOrt', 'weg', 'groesse', 'stupsen', 'laut', 'stunde', 'saison', 'wuensche', 'spuren', 'termine', 'mausLust', 'tagesform'];
+const PLATZ_FELDER = ['nick', 'hunde', 'spielzeug', 'naepfe', 'dingOrt', 'weg', 'groesse', 'stupsen', 'laut', 'stunde', 'saison', 'wuensche', 'spuren', 'termine', 'mausLust', 'tagesform'];
 function liesPlaetze() {
   let l = []; try { l = JSON.parse(fs.readFileSync(platzDatei(), 'utf8')); } catch { /* noch keine */ }
   return Array.from({ length: 5 }, (_, i) => (Array.isArray(l) && l[i] && l[i].daten && Array.isArray(l[i].daten.hunde) ? l[i] : null));

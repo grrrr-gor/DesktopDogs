@@ -1610,7 +1610,7 @@ const tagesTempo = () => (e.tagesform === false ? 1 : nacht() ? 0.82 : abend() ?
 function sucheSchlafplatz(H) {
   const s = H.s;
   if (s.kante || s.g > 0.1 || s.hoch > 0 || (s.platzN || 0) >= 2) return false;
-  const P = spielzeug.filter(T => T.platz && !T.griff && T.hoch < 0.05 && (!T.gast || T.gast === H) && (T.art !== 'huette' || !e.huetteHund || e.huetteHund === H.c.id)).sort((a, b) => Math.abs(a.x - s.x) - Math.abs(b.x - s.x))[0];
+  const P = spielzeug.filter(T => T.platz && !T.griff && T.hoch < 0.05 && (!T.gast || T.gast === H) && (T.art !== 'huette' || !T.hund || T.hund === H.c.id)).sort((a, b) => Math.abs(a.x - s.x) - Math.abs(b.x - s.x))[0];
   if (!P) return false;
   P.gast = H; s.platz = P;
   if (Math.abs(P.x - s.x) < 0.12) return false; // schon da
@@ -2468,7 +2468,7 @@ function stelleSpielzeug() {
   const soll = [];
   for (const a of (e.spielzeug || []).filter(a => BAUPLAN[a])) {
     // die Farbe gehört zur Kennung: neue Farbe = neuer Napf an gleicher Stelle
-    if ((a === 'napf' || a === 'wasser') && Array.isArray(e.naepfe)) { for (const n of e.naepfe) if (n.art === a) soll.push({ art: a, kenn: a + ':' + n.id + ':' + (n.farbe || ''), n }); }
+    if ((a === 'napf' || a === 'wasser' || a === 'huette') && Array.isArray(e.naepfe)) { for (const n of e.naepfe) if (n.art === a) soll.push({ art: a, kenn: a + ':' + n.id + ':' + (n.farbe || ''), n }); }
     else soll.push({ art: a, kenn: a });
   }
   const voll = {}; for (const T of spielzeug) if (T.id) voll[T.id] = T.fuell; // der Füllstand überlebt den Farbwechsel
@@ -2500,7 +2500,7 @@ function stelleSpielzeug() {
 }
 // Zugewiesener Napf: vorn hängt das Namensschild seines Hundes (gleiche Form wie dessen Anhänger)
 function napfSchild(T) {
-  const huette = T.art === 'huette', wem = huette ? e.huetteHund : T.hund; // die Hütte trägt das Schild über dem Eingang
+  const huette = T.art === 'huette', wem = T.hund; // die Hütte trägt das Schild über dem Eingang
   const h = wem ? (e.hunde || []).find(a => a.id === wem) : null, kenn = h ? h.id + '|' + (h.name || '') + '|' + (h.schild || 'knochen') : '';
   if (T.schildKenn === kenn) return;
   T.schildKenn = kenn;
@@ -2839,8 +2839,7 @@ if (SYMBOL) {
     addEventListener('contextmenu', ev => {
       ev.preventDefault();
       const T = trefferDing(ev.clientX, ev.clientY), H = treffer(ev.clientX, ev.clientY);
-      if (T && T.fuell != null && T.id && api.napfMenue) api.napfMenue(T.id, T.fuell); // Napf: Auffüllen, Zuweisen, Wegstellen
-      else if (T && T.art === 'huette' && api.napfMenue) api.napfMenue('huette', 0); // Hütte: Zuweisen, Wegstellen
+      if (T && T.id && (T.fuell != null || T.art === 'huette') && api.napfMenue) api.napfMenue(T.id, T.fuell || 0); // Napf und Hütte: Auffüllen, Zuweisen, Wegstellen
       else if (T) api.raeumeWeg(T.art); else if (H) api.menue(H.c.id);
     });
     if (e.probe === 'bell') { hunde.forEach(H => { H.s.timer = 9; }); setTimeout(() => { hunde.forEach(belle); const H = hunde.find(A => A.bellA); let z = 0; const iv = setInterval(() => { if (!H || ++z > 40) return clearInterval(iv); console.log('PRUEF bell t=' + (H.bellA ? H.bellA.currentTime.toFixed(2) : '-') + ' ton=' + (H.bellA && H.bellH ? (H.bellH[Math.floor(H.bellA.currentTime * 50)] || 0) : '-') + ' maul=' + H.maul.scale.y.toFixed(3) + (H.maul.visible ? ' auf' : ' zu')); }, 60); }, 2500); }

@@ -1,5 +1,6 @@
 // Was sich je Fassung geändert hat – neueste zuerst. Wird im Einstellfenster unter „Was ist neu“ gezeigt.
 window.CHANGELOG = [
+  ['0.5.27', '12.12.2026', ['Mehrere Hundehütten: über das Rechtsklick-Menü weitere aufstellen (bis zu vier), jede einzeln zuweisen oder wegstellen']],
   ['0.5.26', '12.12.2026', ['Hundehütte per Rechtsklick einem Hund zuweisen oder für alle freigeben; zugewiesen trägt sie sein Namensschild über dem Eingang']],
   ['0.5.25', '12.12.2026', ['Zur Musik dreht sich der Kopf im Takt auch nach links und rechts', 'Kopfnicken einstellbar: Stärke, Empfindlichkeit und Frequenzbereich, mit Live-Pegel und Schwelle (Desktop und System)']],
   ['0.5.24', '12.12.2026', ['Hunde mit kurzen Beinen und langer Schnauze (Dackel) fressen und trinken in den Napf statt darunter']],
