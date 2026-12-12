@@ -1192,7 +1192,7 @@ function bewege(H, dt, t, nr) {
   H.maul.visible = auf > 0.05; H.maul.scale.y = 0.02 + 0.06 * auf;
   const schHuell = akt === 'schuettel' ? Math.sin(Math.PI * klemme(1 - s.aktT / (s.aktD || 1), 0, 1)) : 0; // schwillt an, klingt aus
   const schuettel = schHuell * Math.sin(t * 24), schV = schHuell * Math.cos(t * 24) * 24 * 0.55;
-  H.kopf.rotation.set(s.kp + Math.sin(s.phase * 2) * 0.03 * s.gang - 0.16 * auf + bassNick() * 0.14 * s.musik, klemme(s.ky, -1.35, 1.35), s.kr + schuettel * 0.55 + s.tr[3] * s.trag * 0.7 - s.rueckSeite * 0.9 * s.rueck);
+  H.kopf.rotation.set(s.kp + Math.sin(s.phase * 2) * 0.03 * s.gang - 0.16 * auf + bassNick() * 0.14 * (e.nick ? e.nick.staerke : 1) * s.musik, klemme(s.ky + (s.musikDreh || 0), -1.35, 1.35), s.kr + (s.musikDreh || 0) * 0.25 + schuettel * 0.55 + s.tr[3] * s.trag * 0.7 - s.rueckSeite * 0.9 * s.rueck);
   // Augen: Pupillen wandern mit, Blinzeln
   s.blinz -= dt;
   s.kuller = zu(s.kuller, q > 0.3 ? 0 : (s.kullerZ || (s.wedel > 1.3 && s.freude > 0.6) || s.kraul > 0 || s.treff > 0 || s.griff || akt === 'schau' || akt === 'schiel') ? 1 : 0, dt, 6);
@@ -1218,6 +1218,8 @@ function bewege(H, dt, t, nr) {
   }
   // Freude: Rute, Zunge, Ohren
   s.musik = zu(s.musik, H.c.musik !== false && bassDa() && q < 0.3 && !s.griff ? 1 : 0, dt, 1.5);
+  // zur Musik dreht sich der Kopf alle zwei Schläge auf die andere Seite, jeder Hund beginnt auf seiner eigenen
+  s.musikDreh = zu(s.musikDreh || 0, s.musik > 0.5 ? (Math.floor((desk.pulsZ || 0) / 2) % 2 ? 1 : -1) * (Math.sin(s.ph0) > 0 ? 1 : -1) * 0.3 * (e.nick ? e.nick.staerke : 1) : 0, dt, 5);
   s.freude = zu(s.freude, q > 0.3 ? 0 : (s.guckt || s.treff > 0 || s.kraul > 0 || s.musik > 0.5) ? 1 : 0.25, dt, 3);
   // Wedeln: mal gemächlich, mal aufgeregt schnell – das Tempo wechselt alle paar Sekunden weich
   s.wedelT -= dt;
@@ -2087,7 +2089,7 @@ function denke(H, dt) {
     if (a === 'schleck') { s.yawZ = 0; s.sitzZ = 0; s.guckt = false; s.kyZ = Math.sin(zeit * 3.2 + s.ph0) * 0.12; s.kpZ = -0.08 + Math.sin(zeit * 6.5) * 0.2; s.krZ = Math.sin(zeit * 1.3 + s.ph0) * 0.1; s.kullerZ = 1; }
     if (a === 'scheibe' || a === 'maenn') { s.yawZ = 0; s.sitzZ = 0; s.guckt = false; s.kyZ = 0; s.kpZ = -0.1; s.krZ = Math.sin(zeit * 1.3 + s.ph0) * 0.14; s.kullerZ = 1; }
     if (a === 'friss' || a === 'trink') {
-      s.kyZ = 0; s.sitzZ = 0; s.kpZ = (s.napf ? -0.13 : 0) + (a === 'friss' ? 0.62 + Math.sin(zeit * 11) * 0.09 : 0.6 + Math.sin(zeit * 7) * 0.05); // am Napf bleibt die Nase über dem Rand
+      s.kyZ = 0; s.sitzZ = 0; s.kpZ = (s.napf ? -0.13 - (s.napfHeb || 0) : 0) + (a === 'friss' ? 0.62 + Math.sin(zeit * 11) * 0.09 : 0.6 + Math.sin(zeit * 7) * 0.05); // am Napf bleibt die Nase über dem Rand
       s.spritzT = (s.spritzT ?? 0.5) - dt;
       if (s.spritzT <= 0 && s.beug > 0.7) { s.spritzT = a === 'friss' ? 0.1 + Math.random() * 0.1 : 0.14 + Math.random() * 0.12; spritze(H, a === 'trink'); }
     }
@@ -2578,7 +2580,10 @@ function bewegeSpielzeug(dt) {
     let tz = T.platz ? T.z : ZT;
     if (T.fuell != null) {
       const E = hunde.find(A => A.s.napf === T && (A.s.akt === 'friss' || A.s.akt === 'trink'));
-      T.zEss = zu(T.zEss == null ? ZT : T.zEss, E ? Math.min(ZT, E.maul.getWorldPosition(_v).z - NAPF_VOR) : ZT, dt, 7); tz = T.zEss;
+      if (E) E.maul.getWorldPosition(_v);
+      T.zEss = zu(T.zEss == null ? ZT : T.zEss, E ? Math.min(ZT, _v.z - NAPF_VOR) : ZT, dt, 7); tz = T.zEss;
+      // kurze Beine, lange Schnauze (Dackel): der Kopf neigt sich nur so weit, dass das Maul über dem Napfrand bleibt
+      if (E) E.s.napfHeb = klemme((E.s.napfHeb || 0) + (T.root.position.y + 0.11 - _v.y) * dt * 5, 0, 0.75);
     }
     T.root.position.set(T.x, T.grund + T.hoch + T.r * (T.platz ? T.mass : 1) - 0.07 * (T.sink || 0) - 0.14 * (T.loch || 0) + tz * Math.tan(NEIGUNG), tz);
     fuelleForm(T);
@@ -2630,12 +2635,12 @@ const kanteVon = s => desk.kanten.find(k => k.id === s.kante) || desk.kanten.fin
 function bassSchlag(b) {
   const nun = performance.now();
   desk.bassM = desk.bassM == null ? b : desk.bassM + (b - desk.bassM) * 0.06;
-  if (b > 0.002 && b > desk.bassM * 1.3 && nun - (desk.pulsT || -1e9) > 230) { desk.pulsT = nun; desk.pulsZ = (desk.pulsZ || 0) + 1; }
+  if (b > 0.002 / (e.nick ? e.nick.empf : 1) && b > desk.bassM * 1.3 && nun - (desk.pulsT || -1e9) > 230) { desk.pulsT = nun; desk.pulsZ = (desk.pulsZ || 0) + 1; }
   if (nun - (desk.pulsT || -1e9) > 2500) desk.pulsZ = 0; // die Reihe ist abgerissen
 }
 const bassNick = () => { const p = (performance.now() - (desk.pulsT || -1e9)) / 300; return p < 1 ? Math.sin(Math.PI * p) : 0; };
 const bassDa = () => (desk.pulsZ || 0) >= 3 && performance.now() - (desk.pulsT || -1e9) < 1500; // erst ab dem dritten Schlag in Folge
-window.__bass = () => ({ z: desk.pulsZ || 0, da: bassDa(), m: +(desk.bassM || 0).toFixed(4) }); // Prüfhilfe
+window.__bass = () => ({ dreh: hunde.map(H => +(H.s.musikDreh || 0).toFixed(2)), z: desk.pulsZ || 0, da: bassDa(), m: +(desk.bassM || 0).toFixed(4) }); // Prüfhilfe
 function uebernimmDesktop(d) {
   if (d.bass != null) return bassSchlag(d.bass);
   const neu = d.mitteilung && !desk.mitteilung;

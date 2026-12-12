@@ -90,6 +90,7 @@ public static class DH {
 
   // Bass: hoert die Wiedergabe des Standardgeraets mit (Loopback, nichts wird gespeichert), laesst nur Toene unter
   // etwa 110 Hz durch und meldet deren Staerke rund 25-mal je Sekunde als Zeile "b=0.0123".
+  static volatile float bassVon = 20, bassBis = 110; // Frequenzbereich in Hz, per Befehl "bass <von> <bis>" einstellbar
   static void Bass() {
     while (true) {
       try { BassLauf(); } catch { }
@@ -112,10 +113,11 @@ public static class DH {
       if (ac.GetService(ref cid, out co) != 0) return;
       var cc = (IAudioCaptureClient)co;
       if (ac.Start() != 0) return;
-      double a = 1 - Math.Exp(-2 * Math.PI * 110.0 / rate), t1 = 0, t2 = 0, summe = 0; int zahl = 0, still = 0; float spitze = 0;
+      double a = 0, hk = 0, tief = 0, t1 = 0, t2 = 0, summe = 0; int zahl = 0, still = 0; float spitze = 0, von = -1, bis = -1;
       var puffer = new byte[0]; var uhr = System.Diagnostics.Stopwatch.StartNew(); long zuletzt = 0;
       var kultur = System.Globalization.CultureInfo.InvariantCulture;
       while (uhr.ElapsedMilliseconds < 120000) { // alle zwei Minuten neu ansetzen: so folgt der Helfer einem gewechselten Standardgeraet
+        if (von != bassVon || bis != bassBis) { von = bassVon; bis = bassBis; a = 1 - Math.Exp(-2 * Math.PI * bis / rate); hk = von > 0 ? 1 - Math.Exp(-2 * Math.PI * von / rate) : 0; }
         uint n; if (cc.GetNextPacketSize(out n) != 0) return;
         while (n > 0) {
           IntPtr d; uint rahmen, flags; ulong p1, p2;
@@ -127,6 +129,7 @@ public static class DH {
             double m = 0; int ab = i * block;
             for (int k = 0; k < kan; k++) m += bits == 32 ? BitConverter.ToSingle(puffer, ab + k * 4) : BitConverter.ToInt16(puffer, ab + k * 2) / 32768.0;
             m /= kan; if (double.IsNaN(m) || m > 4 || m < -4) m = 0;
+            tief += hk * (m - tief); m -= tief; // alles unter der unteren Grenze abziehen
             t1 += a * (m - t1); t2 += a * (t1 - t2);
             summe += t2 * t2; zahl++;
             if (zahl >= rate / 50) { float w = (float)Math.Sqrt(summe / zahl); if (w > spitze) spitze = w; summe = 0; zahl = 0; }
@@ -211,6 +214,7 @@ public static class DH {
     while ((z = Console.In.ReadLine()) != null) {
       try {
         var t = z.Split(' ');
+        if (t.Length == 3 && t[0] == "bass") { var ku = System.Globalization.CultureInfo.InvariantCulture; bassVon = Math.Max(0f, Math.Min(2000f, float.Parse(t[1], ku))); bassBis = Math.Max(30f, Math.Min(4000f, float.Parse(t[2], ku))); }
         if (t.Length == 4 && t[0] == "schieb") {
           var h = new IntPtr(long.Parse(t[1])); RECT r;
           if (IsWindow(h) && !IsZoomed(h) && !IsIconic(h) && GetWindowRect(h, out r))

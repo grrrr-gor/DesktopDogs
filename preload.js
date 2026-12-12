@@ -30,6 +30,7 @@ contextBridge.exposeInMainWorld('hunde', {
   laune: liste => ipcRenderer.send('laune', liste),
   exportHunde: id => ipcRenderer.invoke('exportHunde', String(id)),
   importHunde: () => ipcRenderer.invoke('importHunde'),
+  aufBass: cb => ipcRenderer.on('bassPegel', (_e, v) => cb(v)),
   plaetze: () => ipcRenderer.invoke('plaetze'),
   platz: o => ipcRenderer.invoke('platz', o),
   aufWahl: cb => ipcRenderer.on('wahl', (_e, id) => cb(id)),

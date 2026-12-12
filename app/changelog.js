@@ -1,5 +1,7 @@
 // Was sich je Fassung geändert hat – neueste zuerst. Wird im Einstellfenster unter „Was ist neu“ gezeigt.
 window.CHANGELOG = [
+  ['0.5.25', '12.12.2026', ['Zur Musik dreht sich der Kopf im Takt auch nach links und rechts', 'Kopfnicken einstellbar: Stärke, Empfindlichkeit und Frequenzbereich, mit Live-Pegel und Schwelle (Desktop und System)']],
+  ['0.5.24', '12.12.2026', ['Hunde mit kurzen Beinen und langer Schnauze (Dackel) fressen und trinken in den Napf statt darunter']],
   ['0.5.23', '12.12.2026', ['Speicherplätze: bis zu fünf Stände der Einstellungen samt Hunden ablegen und wieder laden (Desktop und System)', 'Mitnicken nur noch zum Bass: ohne Musik oder bei bloßen Geräuschen nickt kein Hund mehr']],
   ['0.5.22', '12.12.2026', ['Näpfe: Rechtsklick öffnet ein Menü mit Auffüllen, Zuweisen und Wegstellen', 'Mehrere Futter- und Wassernäpfe: „Weiteren Napf aufstellen“ im Napf-Menü', 'Ein Napf lässt sich einem Hund zuweisen oder für alle freigeben; zugewiesene Näpfe tragen das Namensschild ihres Hundes', 'Fährt die Maus über einen Napf, steht darüber der Füllstand', 'Die Farbe jedes Napfs ist im Napf-Menü wählbar', 'Die Hundehütte ist eckig gezimmert statt rund', 'Beim Fressen und Trinken reicht die Schnauze sichtbar in den Napf statt dahinter zu verschwinden']],
   ['0.5.21', '12.12.2026', ['Fassung ohne Update-Dienst: „Neue Fassungen auf GitHub …“ öffnet ein Fenster mit Knopf zur Projektseite']],

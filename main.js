@@ -118,7 +118,7 @@ function speichere() {
   if (fotoZiel) return;
   try {
     fs.mkdirSync(path.dirname(datei()), { recursive: true });
-    fs.writeFileSync(datei(), JSON.stringify({ naepfe: e.naepfe || [], weg: e.weg, groesse: e.groesse, autostart: e.autostart, stupsen: !!e.stupsen, laut: e.laut, stunde: e.stunde !== false, saison: e.saison !== false, wuensche: e.wuensche !== false, spuren: e.spuren !== false, updates: e.updates !== false, spielzeug: e.spielzeug, sprache: e.sprache, dingOrt: e.dingOrt || {}, termine: e.termine !== false, mausLust: e.mausLust, tagesform: e.tagesform !== false, pauseMin: e.pauseMin, erinnerungen: e.erinnerungen, hunde: e.hunde }, null, 2));
+    fs.writeFileSync(datei(), JSON.stringify({ nick: nick(), naepfe: e.naepfe || [], weg: e.weg, groesse: e.groesse, autostart: e.autostart, stupsen: !!e.stupsen, laut: e.laut, stunde: e.stunde !== false, saison: e.saison !== false, wuensche: e.wuensche !== false, spuren: e.spuren !== false, updates: e.updates !== false, spielzeug: e.spielzeug, sprache: e.sprache, dingOrt: e.dingOrt || {}, termine: e.termine !== false, mausLust: e.mausLust, tagesform: e.tagesform !== false, pauseMin: e.pauseMin, erinnerungen: e.erinnerungen, hunde: e.hunde }, null, 2));
   } catch { /* Einstellungen sind nicht lebenswichtig */ }
 }
 
@@ -166,7 +166,7 @@ function rahmen() {
   };
 }
 const nurLage = ({ x, y, width, height }) => ({ x, y, width, height });
-const fuerBuehne = () => { const r = rahmen(); ordneNaepfe(); if (probe === 'film' && !filmDaten) filmDaten = { nr: filmNr, bild: filmBild && fs.existsSync(filmBild) ? 'data:image/jpeg;base64,' + fs.readFileSync(filmBild).toString('base64') : '' }; return { film: filmDaten, naepfe: e.naepfe, weg: e.weg, groesse: e.groesse, hunde: e.hunde, spielzeug: e.spielzeug, dingOrt: e.dingOrt || {}, stupsen: !!e.stupsen, stunde: e.stunde !== false, saison: e.saison !== false, wuensche: e.wuensche !== false, spuren: e.spuren !== false, updates: e.updates !== false, laut: fotoZiel ? (probe === 'bell' ? 0.01 : 0) : Math.max(0, Math.min(1, Number(e.laut ?? 0.4) || 0)), flaechen: r.flaechen, mitte: r.mitte, probe, mausLust: e.mausLust, tagesform: e.tagesform !== false, pauseMin: e.pauseMin, erinnerungen: e.erinnerungen, en: englisch() }; };
+const fuerBuehne = () => { const r = rahmen(); ordneNaepfe(); if (probe === 'film' && !filmDaten) filmDaten = { nr: filmNr, bild: filmBild && fs.existsSync(filmBild) ? 'data:image/jpeg;base64,' + fs.readFileSync(filmBild).toString('base64') : '' }; return { film: filmDaten, nick: nick(), naepfe: e.naepfe, weg: e.weg, groesse: e.groesse, hunde: e.hunde, spielzeug: e.spielzeug, dingOrt: e.dingOrt || {}, stupsen: !!e.stupsen, stunde: e.stunde !== false, saison: e.saison !== false, wuensche: e.wuensche !== false, spuren: e.spuren !== false, updates: e.updates !== false, laut: fotoZiel ? (probe === 'bell' ? 0.01 : 0) : Math.max(0, Math.min(1, Number(e.laut ?? 0.4) || 0)), flaechen: r.flaechen, mitte: r.mitte, probe, mausLust: e.mausLust, tagesform: e.tagesform !== false, pauseMin: e.pauseMin, erinnerungen: e.erinnerungen, en: englisch() }; };
 
 // Setzt die Fensterlage nur, wenn sie sich wirklich geändert hat: wiederholtes Setzen derselben Lage kann das Fenster bei
 // mehreren Bildschirmen mit verschiedener Skalierung um einige Bildpunkte verschieben – dann stünden alle Hunde höher.
@@ -263,7 +263,14 @@ function oeffneEinrichten(hundId) {
   einrichtFenster.loadFile(path.join(__dirname, 'app', 'einrichten.html'));
   einrichtFenster.on('closed', () => { einrichtFenster = null; });
 }
-const systemStand = () => ({ mitUpdate: mitUpdate(), spielzeug: e.spielzeug, weg: e.weg, groesse: e.groesse, autostart: e.autostart, stupsen: !!e.stupsen, stunde: e.stunde !== false, saison: e.saison !== false, wuensche: e.wuensche !== false, spuren: e.spuren !== false, updates: e.updates !== false, laut: Number(e.laut ?? 0.4) || 0, mausLust: e.mausLust, tagesform: e.tagesform !== false, pauseMin: e.pauseMin, erinnerungen: e.erinnerungen, groessen: GROESSEN.map(([w, de, en]) => [w, tx(de, en)]), wahl, sprache: englisch() ? 'en' : 'de', sprachWahl: e.sprache, termine: e.termine !== false, deskCalendar: deskDa() });
+// Kopfnicken zur Musik: Stärke des Nickens, Empfindlichkeit (ab welchem Pegel ein Schlag zählt), Frequenzbereich in Hz
+const nick = () => {
+  const n = e.nick && typeof e.nick === 'object' ? e.nick : {}, z = (w, v, a, b) => (Number.isFinite(+w) ? Math.max(a, Math.min(b, +w)) : v);
+  const von = Math.round(z(n.von, 20, 0, 400)), bis = Math.round(Math.max(von + 20, z(n.bis, 110, 40, 1000)));
+  return { staerke: z(n.staerke, 1, 0, 2.5), empf: z(n.empf, 1, 0.1, 10), von, bis };
+};
+const sendeBass = () => { const n = nick(); try { if (helfer) helfer.stdin.write('bass ' + n.von + ' ' + n.bis + '\n'); } catch { /* Helfer gerade weg */ } };
+const systemStand = () => ({ nick: nick(), mitUpdate: mitUpdate(), spielzeug: e.spielzeug, weg: e.weg, groesse: e.groesse, autostart: e.autostart, stupsen: !!e.stupsen, stunde: e.stunde !== false, saison: e.saison !== false, wuensche: e.wuensche !== false, spuren: e.spuren !== false, updates: e.updates !== false, laut: Number(e.laut ?? 0.4) || 0, mausLust: e.mausLust, tagesform: e.tagesform !== false, pauseMin: e.pauseMin, erinnerungen: e.erinnerungen, groessen: GROESSEN.map(([w, de, en]) => [w, tx(de, en)]), wahl, sprache: englisch() ? 'en' : 'de', sprachWahl: e.sprache, termine: e.termine !== false, deskCalendar: deskDa() });
 
 function baueMenue() {
   if (!tray) return;
@@ -334,10 +341,11 @@ function starteHelfer() {
     helfer.on('exit', () => { helfer = null; });
     helfer.on('error', () => { helfer = null; });
     helfer.stdin.on('error', () => {});
+    sendeBass();
   } catch { helfer = null; }
 }
 function liesHelfer(zeile) {
-  if (fenster && /^b=[0-9.]+$/.test(zeile)) return void fenster.webContents.send('desktop', { bass: +zeile.slice(2) || 0 }); // Stärke der tiefen Töne, rund 25-mal je Sekunde
+  if (fenster && /^b=[0-9.]+$/.test(zeile)) { if (einrichtFenster && !einrichtFenster.isDestroyed()) einrichtFenster.webContents.send('bassPegel', +zeile.slice(2) || 0); return void fenster.webContents.send('desktop', { bass: +zeile.slice(2) || 0 }); } // Stärke der tiefen Töne, rund 25-mal je Sekunde
   if (!fenster || !/^(p=[^|]*\|)?v=/.test(zeile)) return;
   const teile = Object.fromEntries(zeile.split('|').map(a => { const i = a.indexOf('='); return [a.slice(0, i), a.slice(i + 1)]; }));
   // Vollbild (Film, Spiel): Hunde verstecken, danach wieder zeigen
@@ -593,7 +601,9 @@ ipcMain.on('system', (ev, teil) => {
   if (Array.isArray(teil.erinnerungen)) neu.erinnerungen = saeubereErinnerungen(teil.erinnerungen);
   if (typeof teil.laut === 'number' && teil.laut >= 0 && teil.laut <= 1) neu.laut = teil.laut;
   if (typeof teil.autostart === 'boolean') { neu.autostart = teil.autostart; setzeAutostart(teil.autostart); }
+  if (teil.nick && typeof teil.nick === 'object') { e.nick = { ...nick(), ...teil.nick }; neu.nick = nick(); }
   aendere(neu);
+  if (neu.nick) sendeBass();
   if (spracheNeu) { try { baueMenue(); } catch { /* Menü folgt beim nächsten Aufbau */ } if (einrichtFenster) einrichtFenster.reload(); } // alle Texte neu
 });
 ipcMain.on('aktion', (ev, name) => {
@@ -605,7 +615,7 @@ ipcMain.on('aktion', (ev, name) => {
 // Speicherplätze: bis zu fünf Stände der Einstellungen samt Hunden, Spielzeug und Näpfen ablegen und wieder laden.
 // Nicht abgelegt wird, was zum Rechner gehört statt zum Stand: Autostart, Sprache, Aktualisierung, Pause, Erinnerungen.
 const platzDatei = () => path.join(app.getPath('userData'), 'plaetze.json');
-const PLATZ_FELDER = ['hunde', 'spielzeug', 'naepfe', 'dingOrt', 'weg', 'groesse', 'stupsen', 'laut', 'stunde', 'saison', 'wuensche', 'spuren', 'termine', 'mausLust', 'tagesform'];
+const PLATZ_FELDER = ['nick', 'hunde', 'spielzeug', 'naepfe', 'dingOrt', 'weg', 'groesse', 'stupsen', 'laut', 'stunde', 'saison', 'wuensche', 'spuren', 'termine', 'mausLust', 'tagesform'];
 function liesPlaetze() {
   let l = []; try { l = JSON.parse(fs.readFileSync(platzDatei(), 'utf8')); } catch { /* noch keine */ }
   return Array.from({ length: 5 }, (_, i) => (Array.isArray(l) && l[i] && l[i].daten && Array.isArray(l[i].daten.hunde) ? l[i] : null));
@@ -619,7 +629,7 @@ ipcMain.handle('platz', (ev, o) => {
     if (!l[o.nr]) return platzListe();
     const bleibt = { autostart: e.autostart, sprache: e.sprache, updates: e.updates, pauseMin: e.pauseMin, erinnerungen: e.erinnerungen };
     lade({ ...JSON.parse(JSON.stringify(l[o.nr].daten)), ...bleibt });
-    ordneNaepfe(); speichere(); legeFenster(); baueMenue();
+    ordneNaepfe(); speichere(); legeFenster(); baueMenue(); sendeBass();
     setTimeout(() => { if (einrichtFenster) einrichtFenster.reload(); }, 50); // das Einstellfenster zeigt danach den geladenen Stand
     return platzListe();
   }

@@ -71,6 +71,13 @@
   button.knopf { font: inherit; font-weight: 600; padding: 8px 14px; border-radius: 8px; border: 1px solid #c5d0db; background: #fff; color: #1c2430; cursor: pointer; }
   button.knopf:hover { background: #eef6f7; }
   button.knopf.rot { color: #a3271f; border-color: #e0b4b0; }
+  #pegel { position: relative; width: 100%; min-height: 16px; height: 16px; flex: none; margin-top: 12px; border-radius: 8px; background: #e6ecf1; overflow: hidden; }
+  #pegelBalken { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: linear-gradient(90deg, #6fc3b8, #3d9488); border-radius: 8px; }
+  #pegelStrich { position: absolute; top: 0; bottom: 0; width: 3px; background: #1c2430; }
+  #pegelText { display: flex; align-items: center; gap: 8px; margin-top: 7px; font-size: 13px; color: #56616e; }
+  #pegelLampe { width: 12px; height: 12px; border-radius: 50%; background: #c5d0db; transition: background .25s; }
+  #pegelLampe.an { background: #e8683f; transition: none; }
+  .regler label b { font-weight: 600; color: #3d9488; }
   #plaetze { display: grid; gap: 8px; }
   #plaetze .platz { display: grid; grid-template-columns: 1fr auto auto auto; gap: 8px; align-items: center; padding: 8px 10px; border: 1px solid #dde4ea; border-radius: 10px; background: #fff; }
   #plaetze .platz input { font: inherit; padding: 6px 8px; border: 1px solid #c5d0db; border-radius: 7px; width: 100%; min-width: 0; }
@@ -286,6 +293,17 @@
   <label class="schalter">Tagesform: morgens munter, abends müde, Nickerchen zwischendurch<input type="checkbox" id="tagesform"></label>
   <label class="schalter" id="termineZeile" hidden>An Termine aus DeskCalendar erinnern (bellt, bis gekrault wird)<input type="checkbox" id="termine"></label>
   <div class="regler"><label>Lautstärke beim Bellen<input type="range" id="laut" min="0" max="1" step="0.05"></label></div>
+  <hr>
+  <h2>Kopfnicken zur Musik</h2>
+  <p>Die Hunde nicken auf Schläge im gewählten Frequenzbereich. Der Pegel zeigt live, was gerade ankommt; der Strich ist die Schwelle.</p>
+  <div class="regler">
+    <label><span>Stärke <b id="nickStaerkeW"></b></span><input type="range" id="nickStaerke" min="0" max="2.5" step="0.1"></label>
+    <label><span>Empfindlichkeit <b id="nickEmpfW"></b></span><input type="range" id="nickEmpf" min="-3" max="3" step="0.25"></label>
+    <label><span>Frequenz von <b id="nickVonW"></b></span><input type="range" id="nickVon" min="0" max="400" step="5"></label>
+    <label><span>Frequenz bis <b id="nickBisW"></b></span><input type="range" id="nickBis" min="40" max="1000" step="10"></label>
+  </div>
+  <div id="pegel"><div id="pegelBalken"></div><div id="pegelStrich"></div></div>
+  <div id="pegelText"><span id="pegelLampe"></span><span id="pegelWort"></span></div>
   <div class="regler"><label>Sprache</label><div class="wahl" id="sprache"><button type="button" data-w="auto">Automatisch</button><button type="button" data-w="de">Deutsch</button><button type="button" data-w="en">English</button></div></div>
   <div class="zeile">
     <label>Mauszeiger beachten<select id="mausLust"><option value="aus">gar nicht</option><option value="normal">ab und zu</option><option value="viel">oft</option></select></label>

@@ -49,7 +49,7 @@
     'Mauszeiger beachten': 'Notice the pointer', 'gar nicht': 'never', 'ab und zu': 'now and then', 'oft': 'often', 'An Pausen erinnern': 'Break reminder', 'aus': 'off',
     'alle 20 Minuten': 'every 20 minutes', 'alle 30 Minuten': 'every 30 minutes', 'alle 45 Minuten': 'every 45 minutes', 'jede Stunde': 'every hour', 'alle 90 Minuten': 'every 90 minutes',
     'Steht der Mauszeiger eine Weile still, kommt ein Hund hin und bettelt. Für die Pause zählt nur die Zeit, in der am Rechner gearbeitet wird.': 'When the pointer rests for a while, a dog comes over and begs. Only time spent working at the computer counts towards the break.',
-    'Speicherplätze': 'Slots', 'Legt die aktuellen Einstellungen samt Hunden, Spielzeug und Näpfen ab und holt sie später wieder.': 'Stores the current settings including dogs, toys and bowls, and brings them back later.', 'Erinnerungen': 'Reminders', '+ Erinnerung': '+ Reminder', 'Zur eingestellten Uhrzeit bellt ein Hund und zeigt den Text in einer Sprechblase, jeden Tag.': 'At the set time a dog barks and shows the text in a speech bubble, every day.',
+    'Kopfnicken zur Musik': 'Nodding to music', 'Die Hunde nicken auf Schläge im gewählten Frequenzbereich. Der Pegel zeigt live, was gerade ankommt; der Strich ist die Schwelle.': 'The dogs nod to beats in the chosen frequency range. The meter shows live what is coming in; the line marks the threshold.', 'Stärke': 'Strength', 'Empfindlichkeit': 'Sensitivity', 'Frequenz von': 'Frequency from', 'Frequenz bis': 'Frequency to', 'Speicherplätze': 'Slots', 'Legt die aktuellen Einstellungen samt Hunden, Spielzeug und Näpfen ab und holt sie später wieder.': 'Stores the current settings including dogs, toys and bowls, and brings them back later.', 'Erinnerungen': 'Reminders', '+ Erinnerung': '+ Reminder', 'Zur eingestellten Uhrzeit bellt ein Hund und zeigt den Text in einer Sprechblase, jeden Tag.': 'At the set time a dog barks and shows the text in a speech bubble, every day.',
   };
   if (en) {
     document.documentElement.lang = 'en';
@@ -316,6 +316,35 @@
       });
     };
     api.plaetze().then(zeige);
+  }
+  { // Kopfnicken: Regler und Live-Pegel (gleiche Schlag-Erkennung wie bei den Hunden)
+    const n = { staerke: 1, empf: 1, von: 20, bis: 110, ...(system.nick || {}) }, tx = (de, e2) => (en ? e2 : de);
+    const lage = b => Math.max(0, Math.min(1, (Math.log10(Math.max(b, 1e-5)) + 4) / 3)); // 0,0001 … 0,1 logarithmisch
+    const zeige = () => {
+      $('nickStaerkeW').textContent = Math.round(n.staerke * 100) + ' %'; $('nickEmpfW').textContent = Math.round(n.empf * 100) + ' %';
+      $('nickVonW').textContent = n.von + ' Hz'; $('nickBisW').textContent = n.bis + ' Hz';
+      $('pegelStrich').style.left = 'calc(' + lage(0.002 / n.empf) * 100 + '% - 1px)';
+    };
+    const setze = () => { zeige(); api.setzeSystem({ nick: { ...n } }); };
+    $('nickStaerke').value = n.staerke; $('nickEmpf').value = Math.log2(n.empf); $('nickVon').value = n.von; $('nickBis').value = n.bis;
+    $('nickStaerke').oninput = ev => { n.staerke = Number(ev.target.value); setze(); };
+    $('nickEmpf').oninput = ev => { n.empf = +Math.pow(2, Number(ev.target.value)).toFixed(3); setze(); };
+    $('nickVon').oninput = ev => { n.von = Number(ev.target.value); if (n.bis < n.von + 20) { n.bis = Math.min(1000, n.von + 20); $('nickBis').value = n.bis; } setze(); };
+    $('nickBis').oninput = ev => { n.bis = Number(ev.target.value); if (n.bis < n.von + 20) { n.von = Math.max(0, n.bis - 20); $('nickVon').value = n.von; } setze(); };
+    let mittel = null, pulsT = -1e9, pulsZ = 0, zuletzt = -1e9, zeigt = 0;
+    api.aufBass(b => {
+      const nun = performance.now(); zuletzt = nun;
+      mittel = mittel == null ? b : mittel + (b - mittel) * 0.06;
+      if (b > 0.002 / n.empf && b > mittel * 1.3 && nun - pulsT > 230) { pulsT = nun; pulsZ++; $('pegelLampe').classList.add('an'); setTimeout(() => $('pegelLampe').classList.remove('an'), 120); }
+      zeigt = Math.max(b, zeigt * 0.8); $('pegelBalken').style.width = lage(zeigt) * 100 + '%';
+    });
+    setInterval(() => {
+      const nun = performance.now();
+      if (nun - pulsT > 2500) pulsZ = 0;
+      if (nun - zuletzt > 400) { zeigt = 0; $('pegelBalken').style.width = '0'; }
+      $('pegelWort').textContent = pulsZ >= 3 && nun - pulsT < 1500 ? tx('Takt erkannt – die Hunde nicken', 'Beat detected – the dogs are nodding') : nun - zuletzt > 400 ? tx('Stille', 'Silence') : tx('Ton, aber kein Takt über der Schwelle', 'Sound, but no beat above the threshold');
+    }, 200);
+    zeige();
   }
   $('autostart').checked = !!system.autostart;
   $('autostart').onchange = ev => api.setzeSystem({ autostart: ev.target.checked });
