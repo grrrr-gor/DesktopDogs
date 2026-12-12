@@ -790,8 +790,9 @@ function baueHund(c) {
     } else if (c.hut === 'kopfhoerer') { // Kopfhörer: Bügel über den Kopf, gepolsterte Muscheln seitlich; wippen beim Musiknicken von selbst mit
       // sitzt am Kopf selbst (nicht in der geneigten Hutgruppe) und folgt genau dessen Halbachsen, damit nichts durch den Kopf geht
       const dm = new MeshStandardMaterial({ color: 0x23232b, roughness: 0.6 }), ax = R.kw + 0.045, ay = R.kh + 0.045;
-      glatt(kc, new TorusGeometry(1, 0.05, 10, 48, Math.PI), dm, [0, 0, -0.03], [ax, ay, 0.55]);
-      glatt(kc, new TorusGeometry(1, 0.075, 10, 24, 0.8), hutM, [0, 0, -0.03], [ax, ay, 0.8], [0, 0, (Math.PI - 0.8) / 2]);
+      const bg = new Group(); bg.position.set(0, 0, -0.03); bg.scale.set(ax, ay, 1); kc.add(bg); // Bügel und Polster in einer Gruppe: so liegt das Polster auch bei breiten Köpfen genau auf dem Bügel
+      glatt(bg, new TorusGeometry(1, 0.05, 10, 48, Math.PI), dm, [0, 0, 0], [1, 1, 0.55]);
+      glatt(bg, new TorusGeometry(1, 0.075, 10, 24, 0.8), hutM, [0, 0, 0], [1, 1, 0.8], [0, 0, (Math.PI - 0.8) / 2]);
       for (const sx of [-1, 1]) {
         glatt(kc, new CylinderGeometry(0.15, 0.165, 0.1, 28), hutM, [sx * (ax + 0.035), 0, -0.03], [1, 1, 1], [0, 0, Math.PI / 2]);
         glatt(kc, new TorusGeometry(0.135, 0.045, 10, 28), dm, [sx * (ax - 0.015), 0, -0.03], [1, 1, 1], [0, Math.PI / 2, 0]);
@@ -1416,6 +1417,7 @@ function bewege(H, dt, t, nr) {
   const wk = s.tr[0] * s.trag * 0.6 + s.jetR; // der ganze Hund pendelt um den Griff oben am Nacken
   H.root.rotation.y = s.yaw; H.root.rotation.z = schHuell * Math.sin(t * 24 - 1.1) * 0.06 + wk + Math.sin(s.phase) * 0.075 * s.gang * (H.welpe || 0); // Welpen tapsen
   H.root.position.x += Math.sin(wk) * 1.3 * H.gr; H.root.position.y += (1 - Math.cos(wk)) * 1.3 * H.gr + hebt;
+  if (s.schwindel > 0 || H.voegel) schwindel(H, dt);
   if (s.rueck > 0.01) {
     const weich = s.rueck * s.rueck * (3 - 2 * s.rueck), a = Math.PI * weich * s.rueckSeite, c = 0.42 + H.tief;
     H.root.rotation.z += a + Math.sin(t * 5 + s.ph0) * 0.09 * weich; // wälzt sich wohlig hin und her
@@ -1534,6 +1536,44 @@ function pause(H) {
   else if (wurf < 0.93) { tu(H, 'buddel', 3); s.sitzZ = 0; } // richtet sich auf und stützt die Pfoten an die Scheibe
 }
 // Hunde mit Flügeln heben ab und drehen eine Runde
+// Hochgeworfen: wer Flügel oder ein Jetpack trägt, fängt sich in der Luft und fliegt von dort weiter
+// Schwindel nach dem Schütteln: der Kopf eiert, der Hund torkelt auf der Stelle, drei gelbe Vögel kreisen über ihm
+function schwindel(H, dt) {
+  const s = H.s, nun = performance.now() / 1000;
+  if (s.schwindel > 0 && !H.voegel) {
+    const g = H.voegel = new Group(), gelb = new MeshStandardMaterial({ color: 0xffd633, roughness: 0.6 }), orange = new MeshStandardMaterial({ color: 0xf28a1e, roughness: 0.6 }), schwarz = new MeshStandardMaterial({ color: 0x1b1b20, roughness: 0.5 });
+    g.position.set(0, (BAU[H.c.rasse] || BAU.mops).kh + 0.3, 0); g.userData.teile = [];
+    for (let i = 0; i < 3; i++) {
+      const arm = new Group(); arm.rotation.y = i * Math.PI * 2 / 3; g.add(arm);
+      const v = new Group(); v.position.set(0.5, 0, 0); arm.add(v);
+      glatt(v, geoKugel, gelb, [0, 0, 0], [0.06, 0.055, 0.085]);
+      glatt(v, geoKugel, gelb, [0, 0.045, -0.07], [0.045, 0.045, 0.045]);
+      glatt(v, new ConeGeometry(0.018, 0.045, 8), orange, [0, 0.04, -0.125], [1, 1, 1], [-Math.PI / 2, 0, 0]);
+      for (const sx of [-1, 1]) glatt(v, geoKugel, schwarz, [sx * 0.026, 0.058, -0.1], [0.009, 0.009, 0.009]);
+      glatt(v, geoKugel, gelb, [0, 0.01, 0.095], [0.022, 0.012, 0.04], [0.35, 0, 0]);
+      const fl = [-1, 1].map(sx => { const f = new Group(); f.position.set(sx * 0.045, 0.02, 0); v.add(f); glatt(f, geoKugel, gelb, [sx * 0.05, 0, 0.01], [0.06, 0.01, 0.04]); return f; });
+      g.userData.teile.push({ v, fl, ph: i * 2.1 });
+    }
+    g.scale.setScalar(0.001); H.kc.add(g);
+  }
+  if (s.schwindel > 0 && !s.griff) s.schwindel -= dt;
+  const g = H.voegel; if (!g) return;
+  const an = s.schwindel > 0 ? 1 : 0, gr = zu(g.scale.x, an, dt, 5); g.scale.setScalar(Math.max(0.001, gr));
+  g.rotation.y = nun * 4.2;
+  for (const T of g.userData.teile) { T.v.position.y = 0.05 * Math.sin(nun * 6 + T.ph); for (const [i, f] of T.fl.entries()) f.rotation.z = (i ? 1 : -1) * 0.75 * Math.sin(nun * 30 + T.ph); }
+  if (an) {
+    if (!s.griff && s.hoch === 0 && !s.flug) { s.laeuft = false; s.sitzZ = 0; s.guckt = false; s.timer = Math.max(s.timer, 0.6); H.root.rotation.z += Math.sin(nun * 3.1) * 0.09; H.root.position.x += Math.sin(nun * 2.3) * 0.05; }
+    H.kopf.rotation.z += Math.sin(nun * 4.4) * 0.24; H.kopf.rotation.x += Math.cos(nun * 4.4) * 0.1;
+  } else if (gr < 0.02) { H.kc.remove(g); g.traverse(gibFrei); H.voegel = null; }
+}
+function fliegeAb(H, vx) {
+  const s = H.s;
+  if (!H.fluegel || s.schlafZ || s.kante) return false;
+  lassFallen(H); s.akt = ''; s.aktT = 0; s.spiel = null; s.laeuft = false; s.sitzZ = 0; s.guckt = false; s.wurfX = 0; s.fall = 0;
+  const decke = Math.max(0.3, innerHeight / e.groesse - s.g - s.grund - 2.3 * H.gr), r = Math.abs(vx) > 0.6 ? Math.sign(vx) : (Math.random() < 0.5 ? -1 : 1);
+  s.flug = { t: 0.95, dauer: 6 + Math.random() * 6, h: klemme(s.hoch + 0.9, 0.9, decke), vx: r * (0.9 + Math.random() * 0.8), v: klemme(vx, -4, 4), wende: 3.5 + Math.random() * 3 };
+  s.hoch = Math.max(s.hoch, 0.001); return true;
+}
 function fliege(H) {
   const s = H.s;
   if (!H.fluegel || s.flug || s.dauerJagd || s.griff || s.hoch > 0 || s.schlafZ || s.kante || s.sprung || s.g > 0.1) return false;
@@ -2834,7 +2874,7 @@ function tuerStand(T, deck, auf) {
 }
 function tuerWeg(T) { szene.remove(T.root); T.root.traverse(gibFrei); }
 window.__gast = () => { const H = hunde.find(A => A.c.gast); return JSON.stringify({ hunde: hunde.length, gast: H ? H.c.name + '/' + H.c.rasse : null, deck: H ? +(H.deck ?? 1).toFixed(2) : null, x: H ? +H.s.x.toFixed(1) : null, spiel: gastSpiel ? gastSpiel.art + ' t=' + gastSpiel.t.toFixed(1) + ' Tür ' + gastSpiel.tuer.deck.toFixed(2) + '/' + gastSpiel.tuer.auf.toFixed(2) : null }); }; // Prüfhilfe
-window.__pruef = { get hunde() { return hunde; }, get spielzeug() { return spielzeug; }, desk }; // Prüfhilfe für Testläufe
+window.__pruef = { fliegeAb: (...a) => fliegeAb(...a), get hunde() { return hunde; }, get spielzeug() { return spielzeug; }, desk }; // Prüfhilfe für Testläufe
 let gastSpiel = null; // { H, tuer, art: 'kommt' | 'geht', t }
 function gastKommt(H) {
   const rand = Math.max(1, welt.breite / 2 - 2.5), x = (Math.random() * 2 - 1) * rand;
@@ -2933,6 +2973,14 @@ if (SYMBOL) {
     const jetzt = performance.now(), d = Math.max(0.004, (jetzt - (s.zugT || jetzt)) / 1000);
     if (s.zugT && d < 0.2) { s.zugVx = (s.zugVx || 0) * 0.55 + (xNeu - s.x) / d * 0.45; s.zugVy = (s.zugVy || 0) * 0.55 + (hochNeu - s.hoch) / d * 0.45; } else { s.zugVx = 0; s.zugVy = 0; }
     s.zugT = jetzt; s.wurfX = 0; s.wurfG = 0;
+    { // Schütteln: schnelle Richtungswechsel der Hand kurz hintereinander
+      const vx = (xNeu - s.x) / d, vy = (hochNeu - s.hoch) / d, r = Math.abs(vx) > Math.abs(vy) ? Math.sign(vx) : 2 * Math.sign(vy);
+      if (Math.hypot(vx, vy) > 7 && r) {
+        if (jetzt - (s.ruettelT || 0) > 450) s.ruettelN = 0;
+        if (r !== s.ruettelR) { s.ruettelN = (s.ruettelN || 0) + 1; s.ruettelT = jetzt; s.ruettelR = r; }
+        if (s.ruettelN >= 7) { s.ruettelN = 0; s.schwindel = 6; }
+      }
+    }
     s.x = xNeu; s.hoch = hochNeu;
   };
   // Spielzeug in der Hand: folgt dem Mauspfeil und merkt sich dessen Schwung für den Wurf
@@ -2997,6 +3045,7 @@ if (SYMBOL) {
         const z = H.s, frisch = performance.now() - (z.zugT || 0) < 120, vx = frisch ? klemme(z.zugVx || 0, -9, 9) : 0, vy = frisch ? klemme(z.zugVy || 0, -9, 9) : 0;
         z.zugT = 0; z.wurfX = Math.abs(vx) > 0.6 ? vx : 0;
         if (welt.frei) z.wurfG = Math.abs(vy) > 0.6 ? vy : 0; else z.fall = -vy;
+        if (!welt.frei && vy > 2.2 && !(z.schwindel > 0) && fliegeAb(H, vx)) z.wurfX = 0;
       }
       if (welt.frei) { H.s.g = klemme(H.s.g + H.s.hoch, 0, welt.hoehe); H.s.hoch = 0; H.s.hop = 0.35; H.s.guckt = true; H.s.kullerZ = 1; H.s.timer = 2.5; }
     };
