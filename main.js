@@ -110,7 +110,7 @@ function speichere() {
   if (fotoZiel) return;
   try {
     fs.mkdirSync(path.dirname(datei()), { recursive: true });
-    fs.writeFileSync(datei(), JSON.stringify({ weg: e.weg, groesse: e.groesse, autostart: e.autostart, stupsen: !!e.stupsen, laut: e.laut, stunde: e.stunde !== false, saison: e.saison !== false, wuensche: e.wuensche !== false, spuren: e.spuren !== false, updates: e.updates !== false, spielzeug: e.spielzeug, sprache: e.sprache, dingOrt: e.dingOrt || {}, termine: e.termine !== false, mausLust: e.mausLust, tagesform: e.tagesform !== false, pauseMin: e.pauseMin, erinnerungen: e.erinnerungen, hunde: e.hunde }, null, 2));
+    fs.writeFileSync(datei(), JSON.stringify({ naepfe: e.naepfe || [], weg: e.weg, groesse: e.groesse, autostart: e.autostart, stupsen: !!e.stupsen, laut: e.laut, stunde: e.stunde !== false, saison: e.saison !== false, wuensche: e.wuensche !== false, spuren: e.spuren !== false, updates: e.updates !== false, spielzeug: e.spielzeug, sprache: e.sprache, dingOrt: e.dingOrt || {}, termine: e.termine !== false, mausLust: e.mausLust, tagesform: e.tagesform !== false, pauseMin: e.pauseMin, erinnerungen: e.erinnerungen, hunde: e.hunde }, null, 2));
   } catch { /* Einstellungen sind nicht lebenswichtig */ }
 }
 
@@ -138,7 +138,7 @@ function rahmen() {
   };
 }
 const nurLage = ({ x, y, width, height }) => ({ x, y, width, height });
-const fuerBuehne = () => { const r = rahmen(); return { weg: e.weg, groesse: e.groesse, hunde: e.hunde, spielzeug: e.spielzeug, dingOrt: e.dingOrt || {}, stupsen: !!e.stupsen, stunde: e.stunde !== false, saison: e.saison !== false, wuensche: e.wuensche !== false, spuren: e.spuren !== false, updates: e.updates !== false, laut: fotoZiel ? (probe === 'bell' ? 0.01 : 0) : Math.max(0, Math.min(1, Number(e.laut ?? 0.4) || 0)), flaechen: r.flaechen, mitte: r.mitte, probe, mausLust: e.mausLust, tagesform: e.tagesform !== false, pauseMin: e.pauseMin, erinnerungen: e.erinnerungen, en: englisch() }; };
+const fuerBuehne = () => { const r = rahmen(); ordneNaepfe(); return { naepfe: e.naepfe, weg: e.weg, groesse: e.groesse, hunde: e.hunde, spielzeug: e.spielzeug, dingOrt: e.dingOrt || {}, stupsen: !!e.stupsen, stunde: e.stunde !== false, saison: e.saison !== false, wuensche: e.wuensche !== false, spuren: e.spuren !== false, updates: e.updates !== false, laut: fotoZiel ? (probe === 'bell' ? 0.01 : 0) : Math.max(0, Math.min(1, Number(e.laut ?? 0.4) || 0)), flaechen: r.flaechen, mitte: r.mitte, probe, mausLust: e.mausLust, tagesform: e.tagesform !== false, pauseMin: e.pauseMin, erinnerungen: e.erinnerungen, en: englisch() }; };
 
 // Setzt die Fensterlage nur, wenn sie sich wirklich geändert hat: wiederholtes Setzen derselben Lage kann das Fenster bei
 // mehreren Bildschirmen mit verschiedener Skalierung um einige Bildpunkte verschieben – dann stünden alle Hunde höher.
@@ -155,8 +155,21 @@ function legeFenster() {
   setzeLage();
   fenster.webContents.send('einstellungen', fuerBuehne());
 }
+// Näpfe: mehrere je Art, jeder mit Platz und Besitzer (leer = für alle). Der Schalter „Futternapf/Wassernapf“ bestimmt, ob es welche gibt.
+function ordneNaepfe() {
+  const gesehen = new Set();
+  let l = (Array.isArray(e.naepfe) ? e.naepfe : []).filter(n => n && ['napf', 'wasser'].includes(n.art) && typeof n.id === 'string' && n.id && !gesehen.has(n.id) && gesehen.add(n.id)).slice(0, 16)
+    .map(n => ({ id: n.id.slice(0, 24), art: n.art, x: Number.isFinite(n.x) ? Math.max(-0.5, Math.min(0.5, n.x)) : null, farbe: /^#[0-9a-f]{6}$/i.test(n.farbe || '') ? n.farbe.toLowerCase() : '', hund: (e.hunde || []).some(h => h.id === n.hund) ? n.hund : '' }));
+  for (const art of ['napf', 'wasser']) {
+    if (!(e.spielzeug || []).includes(art)) l = l.filter(n => n.art !== art);
+    else if (!l.some(n => n.art === art)) l.push({ id: art + '1', art, x: e.dingOrt && Number.isFinite(e.dingOrt[art]) ? e.dingOrt[art] : null, hund: '' });
+  }
+  if (probe === 'napf' && !l.some(n => n.id === 'p2') && (e.hunde || []).length > 1) { l[0].hund = e.hunde[0].id; l[0].farbe = '#7a4fb5'; l.splice(1, 0, { id: 'p2', art: 'napf', x: null, hund: '', farbe: '#3aa26b' }); l[l.length - 1].hund = e.hunde[1].id; }
+  e.naepfe = l;
+}
 function aendere(teil) {
   Object.assign(e, teil);
+  ordneNaepfe();
   speichere();
   legeFenster();
   baueMenue();
@@ -393,12 +406,13 @@ function start() {
     setTimeout(() => pruefeUpdate(false), 30000); setInterval(() => pruefeUpdate(false), 6 * 3600 * 1000);
   } else {
     if (probe.startsWith('einrichten')) { oeffneEinrichten(); { const wa = screen.getPrimaryDisplay().workArea; einrichtFenster.setPosition(wa.x + 30, wa.y + 30); einrichtFenster.webContents.setBackgroundThrottling(false); einrichtFenster.setIgnoreMouseEvents(true); einrichtFenster.setFocusable(false); einrichtFenster.blur(); } const reiter = probe.split(':')[1]; if (reiter) einrichtFenster.webContents.once('did-finish-load', () => setTimeout(() => einrichtFenster.webContents.executeJavaScript('document.querySelector(\'[data-tab="' + reiter + '"]\').click();' + (probe.split(':')[2] ? 'for (const el of document.querySelectorAll("*")) el.scrollTop = 1e5;' : '')), 1500)); }
+    if (probe === 'napfmenue') setTimeout(() => { e.spielzeug = [...new Set([...e.spielzeug, 'napf'])]; ordneNaepfe(); e.naepfe[0].hund = e.hunde[0].id; e.naepfe[0].farbe = '#7a4fb5'; oeffneNapfMenue(e.naepfe[0].id, 0.5); }, 3000);
     if (probe === 'trick') setTimeout(() => { launen = { [e.hunde[0].id]: { hunger: 0.8, durst: 0.3, lust: 1, muede: 0.55 } }; oeffneTricks(e.hunde[0].id); }, 3000);
     if (demoZiel) return void fenster.webContents.once('did-finish-load', nimmAuf);
     setTimeout(async () => {
       // Prüffoto: nur der Bereich um die Mitte des Hauptbildschirms, dort stehen die Hunde
       const r = rahmen(), breit = probe === 'alle' ? 3400 : probe === 'desktop' ? 9000 : 1800, links = Math.max(0, Math.round(r.mitte - breit / 2));
-      const aufnahme = probe.startsWith('einrichten') ? await einrichtFenster.webContents.capturePage() : probe === 'trick' && trickFenster ? await trickFenster.webContents.capturePage()
+      const aufnahme = probe.startsWith('einrichten') ? await einrichtFenster.webContents.capturePage() : probe === 'trick' && trickFenster ? await trickFenster.webContents.capturePage() : probe === 'napfmenue' && napfFenster ? await napfFenster.webContents.capturePage()
         : await fenster.webContents.capturePage({ x: links, y: 0, width: Math.min(breit, r.width - links), height: r.height });
       fs.writeFileSync(fotoZiel, aufnahme.toPNG());
       app.quit();
@@ -454,11 +468,47 @@ function oeffneTricks(id) {
   dies.on('blur', () => { if (!dies.isDestroyed() && probe !== 'trick') dies.close(); });
   dies.on('closed', () => { if (trickFenster === dies) trickFenster = null; });
 }
+// Rechtsklick-Menü am Napf: Auffüllen, Zuweisen (ein Hund oder alle), weiteren Napf aufstellen, Wegstellen
+let napfFenster = null, napfWas = { id: '', fuell: 0 };
+function oeffneNapfMenue(id, fuell) {
+  const n = (e.naepfe || []).find(a => a.id === id); if (!n) return;
+  napfWas = { id, fuell };
+  if (napfFenster) { napfFenster.close(); napfFenster = null; }
+  const p = screen.getCursorScreenPoint(), wa = screen.getDisplayNearestPoint(p).workArea, b = 236, h = Math.min(wa.height - 8, 338 + 33 * (e.hunde || []).length);
+  napfFenster = new BrowserWindow({
+    width: b, height: h, x: Math.max(wa.x + 4, Math.min(p.x - 20, wa.x + wa.width - b - 4)), y: Math.max(wa.y + 4, Math.min(p.y - h + 10, wa.y + wa.height - h - 4)),
+    frame: false, resizable: false, skipTaskbar: true, alwaysOnTop: true, show: false, backgroundColor: '#14313b',
+    webPreferences: { preload: path.join(__dirname, 'preload.js') },
+  });
+  napfFenster.setAlwaysOnTop(true, 'screen-saver');
+  const dies = napfFenster;
+  dies.loadFile(path.join(__dirname, 'app', 'napf.html'));
+  dies.once('ready-to-show', () => dies.show());
+  dies.on('blur', () => { if (!dies.isDestroyed() && probe !== 'napfmenue') dies.close(); });
+  dies.on('closed', () => { if (napfFenster === dies) napfFenster = null; });
+}
+ipcMain.on('napfMenue', (ev, o) => { if (fenster && ev.sender === fenster.webContents && o) oeffneNapfMenue(String(o.id), Number(o.fuell) || 0); });
+ipcMain.handle('napfStand', () => { const n = (e.naepfe || []).find(a => a.id === napfWas.id) || {}; return { en: englisch(), art: n.art || 'napf', fuell: napfWas.fuell, farbe: n.farbe || '', hund: n.hund || '', hunde: (e.hunde || []).map(h => ({ id: h.id, name: h.name || '' })), mehr: (e.naepfe || []).filter(a => a.art === n.art).length < 6 }; });
+ipcMain.on('napfWahl', (ev, was) => {
+  if (!napfFenster || ev.sender !== napfFenster.webContents) return;
+  const id = napfWas.id, n = (e.naepfe || []).find(a => a.id === id); napfFenster.close();
+  if (!n) return;
+  if (was === 'fuellen') { if (fenster) fenster.webContents.send('napf', { id, was: 'fuellen' }); }
+  else if (was === 'alle') aendere({ naepfe: e.naepfe.map(a => a.id === id ? { ...a, hund: '' } : a) });
+  else if (was.startsWith('hund:')) aendere({ naepfe: e.naepfe.map(a => a.id === id ? { ...a, hund: was.slice(5) } : a) });
+  else if (/^farbe:(#[0-9a-f]{6})?$/i.test(was)) aendere({ naepfe: e.naepfe.map(a => a.id === id ? { ...a, farbe: was.slice(6) } : a) });
+  else if (was === 'neu') aendere({ naepfe: [...e.naepfe, { id: n.art + Date.now().toString(36), art: n.art, x: null, hund: '' }] });
+  else if (was === 'weg') {
+    const rest = e.naepfe.filter(a => a.id !== id);
+    if (rest.some(a => a.art === n.art)) aendere({ naepfe: rest }); else { e.naepfe = rest; setzeSpielzeug(e.spielzeug.filter(a => a !== n.art)); }
+  }
+});
 function leckerli() { if (fenster) fenster.webContents.send('leckerli'); }
 let launen = {};
 ipcMain.on('laune', (ev, liste) => { if (fenster && ev.sender === fenster.webContents && Array.isArray(liste) && !(probe === 'trick')) launen = Object.fromEntries(liste.filter(a => a && a.id).map(a => [String(a.id), a])); });
 ipcMain.handle('trickHund', () => { const h = (e.hunde || []).find(a => a.id === trickId); return { name: h ? h.name : '', en: englisch(), laune: launen[trickId] || null }; });
-ipcMain.on('dingOrt', (ev, o) => { if (!o || !['napf', 'wasser', 'korb', 'huette'].includes(o.art) || !Number.isFinite(o.x)) return; e.dingOrt = { ...(e.dingOrt || {}), [o.art]: Math.max(-0.5, Math.min(0.5, o.x)) }; speichere(); });
+ipcMain.on('dingOrt', (ev, o) => { if (o && o.id && Number.isFinite(o.x)) { const n = (e.naepfe || []).find(a => a.id === o.id); if (n) { n.x = Math.max(-0.5, Math.min(0.5, o.x)); speichere(); } return; }
+  if (!o || !['napf', 'wasser', 'korb', 'huette'].includes(o.art) || !Number.isFinite(o.x)) return; e.dingOrt = { ...(e.dingOrt || {}), [o.art]: Math.max(-0.5, Math.min(0.5, o.x)) }; speichere(); });
 ipcMain.on('trick', (ev, art) => {
   if (!trickFenster || ev.sender !== trickFenster.webContents) return;
   const id = trickId; trickFenster.close();

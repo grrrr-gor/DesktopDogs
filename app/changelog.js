@@ -1,5 +1,6 @@
 // Was sich je Fassung geändert hat – neueste zuerst. Wird im Einstellfenster unter „Was ist neu“ gezeigt.
 window.CHANGELOG = [
+  ['0.5.22', '12.12.2026', ['Näpfe: Rechtsklick öffnet ein Menü mit Auffüllen, Zuweisen und Wegstellen', 'Mehrere Futter- und Wassernäpfe: „Weiteren Napf aufstellen“ im Napf-Menü', 'Ein Napf lässt sich einem Hund zuweisen oder für alle freigeben; zugewiesene Näpfe tragen das Namensschild ihres Hundes', 'Fährt die Maus über einen Napf, steht darüber der Füllstand', 'Die Farbe jedes Napfs ist im Napf-Menü wählbar', 'Die Hundehütte ist eckig gezimmert statt rund', 'Beim Fressen und Trinken reicht die Schnauze sichtbar in den Napf statt dahinter zu verschwinden']],
   ['0.5.21', '12.12.2026', ['Fassung ohne Update-Dienst: „Neue Fassungen auf GitHub …“ öffnet ein Fenster mit Knopf zur Projektseite']],
   ['0.5.20', '12.12.2026', ['Der Astronautenhelm passt auch bei schmal eingestelltem Kopf; Knickohren bleiben im Helm']],
   ['0.5.19', '12.12.2026', ['Neuer Name: DesktopDogs – Einstellungen, Hunde und Updates bleiben erhalten', 'Neu: Tracht mit Lederhose, kariertem Hemd, Hosenträgern und Strümpfen (Kleidung) sowie Trachtenhut (Hut)', 'Unter dem Astronautenhelm bleiben die Ohren auch beim Laufen und Springen im Helm']],

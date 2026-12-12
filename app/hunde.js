@@ -1622,7 +1622,7 @@ function nickerchen(H) {
   lassFallen(H); tu(H, 'nick', 45 + Math.random() * 60); s.sitzZ = 0;
 }
 function zumNapf(H, art) {
-  const T = spielzeug.find(A => A.art === art && A.fuell > 0.05 && !A.griff && A.hoch < 0.05);
+  const T = spielzeug.find(A => A.art === art && A.fuell > 0.05 && !A.griff && A.hoch < 0.05 && (!A.hund || A.hund === H.c.id)); // zugewiesene Näpfe gehören nur ihrem Hund
   if (!T || !bereit(H)) return false;
   los(H, T.x, 0, 1.3); H.s.spiel = T;
   return true;
@@ -2084,7 +2084,7 @@ function denke(H, dt) {
     if (a === 'schleck') { s.yawZ = 0; s.sitzZ = 0; s.guckt = false; s.kyZ = Math.sin(zeit * 3.2 + s.ph0) * 0.12; s.kpZ = -0.08 + Math.sin(zeit * 6.5) * 0.2; s.krZ = Math.sin(zeit * 1.3 + s.ph0) * 0.1; s.kullerZ = 1; }
     if (a === 'scheibe' || a === 'maenn') { s.yawZ = 0; s.sitzZ = 0; s.guckt = false; s.kyZ = 0; s.kpZ = -0.1; s.krZ = Math.sin(zeit * 1.3 + s.ph0) * 0.14; s.kullerZ = 1; }
     if (a === 'friss' || a === 'trink') {
-      s.kyZ = 0; s.sitzZ = 0; s.kpZ = a === 'friss' ? 0.62 + Math.sin(zeit * 11) * 0.09 : 0.6 + Math.sin(zeit * 7) * 0.05;
+      s.kyZ = 0; s.sitzZ = 0; s.kpZ = (s.napf ? -0.13 : 0) + (a === 'friss' ? 0.62 + Math.sin(zeit * 11) * 0.09 : 0.6 + Math.sin(zeit * 7) * 0.05); // am Napf bleibt die Nase über dem Rand
       s.spritzT = (s.spritzT ?? 0.5) - dt;
       if (s.spritzT <= 0 && s.beug > 0.7) { s.spritzT = a === 'friss' ? 0.1 + Math.random() * 0.1 : 0.14 + Math.random() * 0.12; spritze(H, a === 'trink'); }
     }
@@ -2095,7 +2095,7 @@ function denke(H, dt) {
     }
     if ((a === 'friss' || a === 'trink') && s.napf) { s.yawZ = 0; s.kyZ = 0; s.krZ = 0; s.x += (s.napf.x - s.x) * Math.min(1, dt * 7); s.zx = s.x; } // der Napf steht genau zwischen den Vorderpfoten
     if (a === 'nag') { s.kyZ = 0; s.kpZ = 0.42 + Math.sin(zeit * 9) * 0.09; s.krZ = Math.sin(zeit * 4.5) * 0.12; }
-    if (s.aktT <= 0) { s.krZ = 0; if (a === 'dreh') s.yawZ = 0; s.akt = '';
+    if (s.aktT <= 0) { s.krZ = 0; if (a === 'dreh') s.yawZ = 0; s.akt = ''; s.napf = null;
       if (a === 'nick') { s.muede = 0; s.platz = null; s.platzN = 0; s.timer = 4; setTimeout(() => { if (!s.griff && !s.laeuft && s.hoch === 0 && s.aktT <= 0) { tu(H, 'streck', 2.8); s.sitzZ = 0; } }, 900); } }
   }
 }
@@ -2107,7 +2107,7 @@ function ankunft(H) {
   s.yawZ = seite * 1.15; s.sitzZ = 0; s.sabber = 0; s.bell = 0; s.akt = ''; s.aktT = 0; s.guckt = false;
   if (T.platz) return;
   if (s.apport && s.apport.T === T && !T.fest) { s.traegt = T; T.getragen = H; T.vx = T.vy = 0; s.apport.phase = 'bring'; return; } // aufnehmen und zurückbringen
-  if (T.fest) { if (T.fuell > 0.05) { s.napf = T; s.yawZ = 0; tu(H, T.art === 'napf' ? 'friss' : 'trink', 4); if (T.art === 'napf') s.hunger = 0; else s.durst = 0; T.fuell = Math.max(0, T.fuell - 0.25); } return; }
+  if (T.fest) { if (T.fuell > 0.05 && (!T.hund || T.hund === H.c.id)) { s.napf = T; s.yawZ = 0; tu(H, T.art === 'napf' ? 'friss' : 'trink', 4); if (T.art === 'napf') s.hunger = 0; else s.durst = 0; T.fuell = Math.max(0, T.fuell - 0.25); } return; }
   if (s.g < 0.1 && !s.kante && !s.apport && Math.random() < (T.art === 'knochen' ? 0.3 : 0.14)) return beginneVergraben(H, T); // jedes Spielzeug kann vergraben werden, der Knochen am liebsten
   const wurf = Math.random(), rand = welt.breite / 2 - 1.2;
   if (wurf < (T.kuschel ? 0.75 : T.art === 'knochen' || T.nagbar ? 0.5 : 0.4)) {
@@ -2361,7 +2361,7 @@ function zeigeNamen() {
 
 // ---------- Spielzeug ----------
 // Liegt vor den Hunden auf dem Boden, lässt sich greifen und werfen; die Hunde laufen hin, stupsen es an oder nagen daran.
-const ZT = 1.15;
+const ZT = 1.15, NAPF_VOR = -0.02; // NAPF_VOR: so weit steht die Napfmitte hinter der Schnauzenspitze
 let spielzeug = [], griffDing = null;
 const geoKlein = new BoxGeometry(1.1, 0.9, 1.1);
 // Baupläne: teil(...) fügt ein Ellipsoid hinzu; alles verschmilzt weich wie bei den Hunden
@@ -2424,15 +2424,22 @@ const BAUPLAN = {
     }
     return { r: 0.05, prall: 0, fest: true, platz: 'korb', huelle: [2.7, 1.1, 2.1, 0.15], fang: 0.6, fangY: 0.1 };
   },
-  huette: teil => {
-    teil({ pos: [0, 0.5, 0], scale: [0.8, 0.62, 0.72], col: '#d6a565', k: 0.03, spots: [[0, -0.3, 1.0, 0.66, '#3a2a20']] }); // Wände mit dunklem Eingang
-    teil({ pos: [-0.43, 1.05, 0], scale: [0.64, 0.11, 0.86], rot: [0, 0, 0.62], col: '#c0392b', k: 0.04 });
-    teil({ pos: [0.43, 1.05, 0], scale: [0.64, 0.11, 0.86], rot: [0, 0, -0.62], col: '#c0392b', k: 0.04 });
-    teil({ pos: [0, 1.36, 0], scale: [0.13, 0.1, 0.88], col: '#a93226', k: 0.05 }); // First
+  // Hundehütte: eckig gezimmert – Kasten mit Giebel, zwei Dachplatten mit Überstand, rechteckiger Eingang mit Rahmen
+  huette: (teil, root) => {
+    const stoff = f => new MeshStandardMaterial({ color: f, roughness: 1, metalness: 0 });
+    const wand = stoff('#d6a565'), dach = stoff('#c0392b'), first = stoff('#a93226'), dunkel = stoff('#3a2a20'), rahmen = stoff('#b98a52');
+    const kasten = new BoxGeometry(1, 1, 1), giebel = new CylinderGeometry(1, 1, 1, 3);
+    glatt(root, kasten, wand, [0, 0.33, 0], [1.5, 0.9, 1.3]);                                   // Wände
+    glatt(root, giebel, wand, [0, 0.98, 0], [0.866, 1.3, 0.4], [-Math.PI / 2, 0, 0]);           // Giebeldreieck
+    for (const sx of [-1, 1]) glatt(root, kasten, dach, [sx * 0.47, 1.07, 0], [1.2, 0.09, 1.5], [0, 0, -sx * 0.675]); // Dachplatten
+    glatt(root, kasten, first, [0, 1.405, 0], [0.11, 0.05, 1.5]);                                 // First
+    glatt(root, kasten, rahmen, [0, 0.235, 0.652], [0.74, 0.71, 0.02]);                         // Türrahmen
+    glatt(root, kasten, dunkel, [0, 0.21, 0.66], [0.62, 0.66, 0.02]);                           // Eingang
+    glatt(root, kasten, rahmen, [0, -0.1, 0.01], [1.56, 0.05, 1.36]);                           // Sockelleiste
     return { r: 0.12, prall: 0, fest: true, platz: 'huette', huelle: [2.6, 2.1, 2.4, 0.72], fang: 0.75, fangY: 0.55 };
   },
-  napf: (teil, root) => schale(teil, '#d9463e', '#8a5a33', 0.1, root),
-  wasser: teil => schale(teil, '#3f8fd6', '#a9defa', 0.05),
+  napf: (teil, root, farbe) => schale(teil, farbe || '#d9463e', '#8a5a33', 0.1, root),
+  wasser: (teil, root, farbe) => schale(teil, farbe || '#3f8fd6', '#a9defa', 0.05),
 };
 // Napf mit Inhalt: steht fest, wird leer gefressen oder getrunken; ein Klick füllt nach
 function schale(teil, farbe, inhaltFarbe, hoeheVoll, futter) {
@@ -2453,11 +2460,17 @@ function schale(teil, farbe, inhaltFarbe, hoeheVoll, futter) {
 }
 let spielzeugDa = false; // ab dem zweiten Aufstellen fällt neues Spielzeug beim Mauspfeil von oben herein
 function stelleSpielzeug() {
-  const soll = (e.spielzeug || []).filter(a => BAUPLAN[a]);
-  for (const T of spielzeug) if (!soll.includes(T.art)) { szene.remove(T.root); T.root.traverse(gibFrei); }
-  spielzeug = soll.map((art, i) => {
-    const alt = spielzeug.find(T => T.art === art);
-    if (alt) return alt;
+  const soll = [];
+  for (const a of (e.spielzeug || []).filter(a => BAUPLAN[a])) {
+    // die Farbe gehört zur Kennung: neue Farbe = neuer Napf an gleicher Stelle
+    if ((a === 'napf' || a === 'wasser') && Array.isArray(e.naepfe)) { for (const n of e.naepfe) if (n.art === a) soll.push({ art: a, kenn: a + ':' + n.id + ':' + (n.farbe || ''), n }); }
+    else soll.push({ art: a, kenn: a });
+  }
+  const voll = {}; for (const T of spielzeug) if (T.id) voll[T.id] = T.fuell; // der Füllstand überlebt den Farbwechsel
+  for (const T of spielzeug) if (!soll.some(o => o.kenn === T.kenn)) { szene.remove(T.root); T.root.traverse(gibFrei); }
+  spielzeug = soll.map((o, i) => {
+    const art = o.art, alt = spielzeug.find(T => T.kenn === o.kenn);
+    if (alt) { if (o.n) { alt.hund = o.n.hund || ''; napfSchild(alt); } return alt; }
     const root = new Group(), blobs = [], mitte = e.mitte == null ? 0 : (e.mitte - innerWidth / 2) / e.groesse;
     const teil = o => {
       const k = new Object3D();
@@ -2468,16 +2481,40 @@ function stelleSpielzeug() {
       return k;
     };
     const rand = welt.breite / 2 - 0.6;
-    const T = { art, root, blobs, ...BAUPLAN[art](teil, root), vx: 0, vy: 0, griff: false, grund: 0,
-      x: spielzeugDa ? klemme(maus.wx + (Math.random() - 0.5), -rand, rand) : e.dingOrt && e.dingOrt[art] != null && ['napf', 'wasser', 'korb', 'huette'].includes(art) ? klemme(e.dingOrt[art] * welt.breite, -rand, rand) : !['napf', 'wasser', 'korb', 'huette'].includes(art) && !e.probe ? (Math.random() * 2 - 1) * rand : art === 'korb' || art === 'huette' ? klemme(mitte + (art === 'korb' ? -4.6 : 4.6), -rand + 0.6, rand - 0.6) : mitte + (i - (soll.length - 1) / 2) * 1.5 + 0.9, hoch: spielzeugDa ? 2.2 : 0 };
+    const T = { art, kenn: o.kenn, id: o.n ? o.n.id : '', hund: o.n ? o.n.hund || '' : '', root, blobs, ...BAUPLAN[art](teil, root, o.n && o.n.farbe), vx: 0, vy: 0, griff: false, grund: 0,
+      x: o.n && o.n.x != null ? klemme(o.n.x * welt.breite, -rand, rand) : spielzeugDa ? klemme(maus.wx + (Math.random() - 0.5), -rand, rand) : e.dingOrt && e.dingOrt[art] != null && ['napf', 'wasser', 'korb', 'huette'].includes(art) ? klemme(e.dingOrt[art] * welt.breite, -rand, rand) : !['napf', 'wasser', 'korb', 'huette'].includes(art) && !e.probe ? (Math.random() * 2 - 1) * rand : art === 'korb' || art === 'huette' ? klemme(mitte + (art === 'korb' ? -4.6 : 4.6), -rand + 0.6, rand - 0.6) : mitte + (i - (soll.length - 1) / 2) * 1.5 + 0.9, hoch: spielzeugDa ? 2.2 : 0 };
     T.mat = formMaterial(blobs, null);
     T.mat.uniforms.uGlanz.value = { ball: 1, ente: 0.55, seil: 0.05, napf: 0.4, wasser: 0.4, knochen: 0.12, frisbee: 0.6, stock: 0.05 }[T.art] || 0;
     const huelle = new Mesh(T.huelle ? new BoxGeometry(T.huelle[0], T.huelle[1], T.huelle[2]).translate(0, T.huelle[3] || 0, 0) : geoKlein, T.mat); huelle.frustumCulled = false; root.add(huelle);
     T.grund = grundBei(T.x);
     szene.add(root);
+    if (o.n) { if (voll[T.id] != null) { T.fuell = voll[T.id]; T.hoch = 0; } napfSchild(T); if (o.n.x == null && !e.probe && window.hunde.merkeOrt) window.hunde.merkeOrt(T.art, T.x / welt.breite, T.id); }
     return T;
   });
   spielzeugDa = true;
+}
+// Zugewiesener Napf: vorn hängt das Namensschild seines Hundes (gleiche Form wie dessen Anhänger)
+function napfSchild(T) {
+  const h = T.hund ? (e.hunde || []).find(a => a.id === T.hund) : null, kenn = h ? h.id + '|' + (h.name || '') + '|' + (h.schild || 'knochen') : '';
+  if (T.schildKenn === kenn) return;
+  T.schildKenn = kenn;
+  if (T.schild) { T.root.remove(T.schild); gibFrei(T.schild); if (T.schild.material.map) T.schild.material.map.dispose(); T.schild = null; }
+  if (h) T.schild = glatt(T.root, geoFlaeche, new MeshBasicMaterial({ map: plakette(h.name || '', h.schild || 'knochen'), transparent: true }), [0, 0.0, 0.335], [0.3, 0.12, 1]);
+}
+// Füllstand: fährt die Maus über einen Napf, steht darüber, wie voll er ist (und wem er gehört)
+let napfInfo = null, napfInfoFest = null;
+function zeigeNapfInfo() {
+  const ppu = e.groesse;
+  let T = napfInfoFest || trefferDing(innerWidth / 2 + maus.wx * ppu, innerHeight - maus.wy * ppu);
+  if (T && (T.fuell == null || T.griff || !spielzeug.includes(T))) T = null;
+  if (!T && !napfInfo) return;
+  if (!napfInfo) { napfInfo = document.createElement('div'); napfInfo.className = 'schild'; document.body.append(napfInfo); }
+  napfInfo.classList.toggle('an', !!T);
+  if (!T) return;
+  const h = T.hund ? (e.hunde || []).find(a => a.id === T.hund) : null;
+  const text = (T.art === 'napf' ? tx('Futter', 'Food') : tx('Wasser', 'Water')) + ': ' + Math.round(klemme(T.fuell, 0, 1) * 100) + ' %' + (h && h.name ? ' · ' + h.name : '');
+  if (napfInfo.textContent !== text) napfInfo.textContent = text;
+  napfInfo.style.left = (innerWidth / 2 + T.x * ppu) + 'px'; napfInfo.style.top = (innerHeight - (T.grund + T.hoch + 0.5) * ppu) + 'px';
 }
 // Seil: liegt es, ist es fast gerade; wird es in der Mitte gehalten (Maus oder Maul), hängen beide Enden herab und schwingen nach
 function formeSeil(T, dt) {
@@ -2535,7 +2572,11 @@ function bewegeSpielzeug(dt) {
     else if (!T.fest) T.root.rotation.z = T.hoch > 0.02 && !T.griff ? T.root.rotation.z - T.vx * dt * 1.6 : zu(T.root.rotation.z, 0, dt, 12);
     if (T.inhalt) { const voll = T.fuell > 0.05; T.inhalt.scale.y = voll ? T.hoeheVoll * Math.max(0.3, T.fuell) : 0.02; T.inhalt.position.y = voll ? 0.075 : 0.02; }
     if (T.platz) platzLage(T, dt);
-    const tz = T.platz ? T.z : ZT;
+    let tz = T.platz ? T.z : ZT;
+    if (T.fuell != null) {
+      const E = hunde.find(A => A.s.napf === T && (A.s.akt === 'friss' || A.s.akt === 'trink'));
+      T.zEss = zu(T.zEss == null ? ZT : T.zEss, E ? Math.min(ZT, E.maul.getWorldPosition(_v).z - NAPF_VOR) : ZT, dt, 7); tz = T.zEss;
+    }
     T.root.position.set(T.x, T.grund + T.hoch + T.r * (T.platz ? T.mass : 1) - 0.07 * (T.sink || 0) - 0.14 * (T.loch || 0) + tz * Math.tan(NEIGUNG), tz);
     fuelleForm(T);
   }
@@ -2717,7 +2758,7 @@ if (SYMBOL) {
         // Loslassen wirft; der nächste wache Hund rennt hinterher
         const T = griffDing; griffDing = null; T.griff = false;
         if (!griffStart.gezogen) { if (T.fest) T.fuell = 1; return; } // Klick auf den Napf füllt nach
-        if (T.fest) { T.vx = 0; T.vy = Math.min(0, T.vy); window.hunde.merkeOrt(T.art, T.x / welt.breite); return; } // der Platz von Napf, Korb und Hütte bleibt über den Neustart erhalten
+        if (T.fest) { T.vx = 0; T.vy = Math.min(0, T.vy); window.hunde.merkeOrt(T.art, T.x / welt.breite, T.id); return; } // der Platz von Napf, Korb und Hütte bleibt über den Neustart erhalten
         T.vx = klemme(T.vx, -30, 30); T.vy = klemme(T.vy, -14, 14);
         const wach = hunde.filter(A => A.s.schlafZ === 0 && !A.s.griff && A.s.hoch === 0).sort((a, b) => Math.abs(a.s.x - T.x) - Math.abs(b.s.x - T.x))[0];
         if (Math.hypot(T.vx, T.vy) > 1.2 && !schickeHolen(T) && wach) { los(wach, T.x, 0, 2); wach.s.spiel = T; }
@@ -2772,10 +2813,12 @@ if (SYMBOL) {
       if (H) trick(H, was.art);
     });
     api.aufLeckerli(() => wirfLeckerli());
+    if (api.aufNapf) api.aufNapf(was => { const T = spielzeug.find(A => A.id && A.id === was.id); if (T && was.was === 'fuellen') T.fuell = 1; });
     addEventListener('contextmenu', ev => {
       ev.preventDefault();
       const T = trefferDing(ev.clientX, ev.clientY), H = treffer(ev.clientX, ev.clientY);
-      if (T) api.raeumeWeg(T.art); else if (H) api.menue(H.c.id);
+      if (T && T.fuell != null && T.id && api.napfMenue) api.napfMenue(T.id, T.fuell); // Napf: Auffüllen, Zuweisen, Wegstellen
+      else if (T) api.raeumeWeg(T.art); else if (H) api.menue(H.c.id);
     });
     if (e.probe === 'bell') { hunde.forEach(H => { H.s.timer = 9; }); setTimeout(() => { hunde.forEach(belle); const H = hunde.find(A => A.bellA); let z = 0; const iv = setInterval(() => { if (!H || ++z > 40) return clearInterval(iv); console.log('PRUEF bell t=' + (H.bellA ? H.bellA.currentTime.toFixed(2) : '-') + ' ton=' + (H.bellA && H.bellH ? (H.bellH[Math.floor(H.bellA.currentTime * 50)] || 0) : '-') + ' maul=' + H.maul.scale.y.toFixed(3) + (H.maul.visible ? ' auf' : ' zu')); }, 60); }, 2500); }
     if (e.probe === 'sabber') hunde.forEach(H => { H.s.timer = 9; H.s.sabber = 9; H.s.sitzZ = 1; H.s.tropf = 2.2; });
@@ -2799,7 +2842,7 @@ if (SYMBOL) {
     if (e.probe === 'loch') setTimeout(() => { const T = spielzeug.find(D => D.art === 'knochen'), H = hunde[0]; if (T && H) { H.s.laeuft = false; H.s.yaw = H.s.yawZ = 1.1; beginneVergraben(H, T); H.s.grab.t = 2.19; H.s.grab.k.vorn.style.transform = H.s.grab.k.style.transform = 'scale(1)'; } }, 7600);
     if (e.probe === 'vergrab') setTimeout(() => { const T = spielzeug.find(D => D.art === 'ente'), H = hunde[0]; if (T && H) { H.s.laeuft = false; H.s.yaw = H.s.yawZ = 1.1; beginneVergraben(H, T); if (e.vergrabSpaet) H.s.grab.t = 2.2; } }, 5200);
     if (e.probe === 'wurf') setTimeout(() => hunde.forEach((H, i) => { H.s.laeuft = false; H.s.hoch = 0.4; H.s.fall = -5; H.s.wurfX = i ? -4 : 4; }), 8450);
-    if (e.probe === 'napf') setTimeout(() => ['napf', 'wasser'].forEach((art, i) => { const T = spielzeug.find(D => D.art === art), H = hunde[i]; if (T && H) { los(H, T.x, 0, 1.4); H.s.spiel = T; } }), 4600);
+    if (e.probe === 'napf') setTimeout(() => { ['napf', 'wasser'].forEach((art, i) => { const H = hunde[i], T = spielzeug.find(D => D.art === art && (!D.hund || !H || D.hund === H.c.id)); if (T && H) { los(H, T.x, 0, 1.4); H.s.spiel = T; } }); const N = spielzeug.filter(D => D.art === 'napf')[1]; if (N) { N.fuell = 0.5; napfInfoFest = N; } setInterval(() => hunde.forEach(H => { if (H.s.akt === 'friss' || H.s.akt === 'trink') H.s.aktT = 3; }), 300); }, 3200);
     if (['kratz', 'schau', 'schiel', 'dreh', 'schuettel', 'gaehn', 'nag', 'friss', 'trink', 'pinkel', 'streck', 'scheibe', 'schleck'].includes(e.probe)) setTimeout(() => hunde.forEach(H => { tu(H, e.probe, 9); H.s.aktD = 3; if (e.probe === 'streck') { H.s.aktD = 6.6; H.s.aktT = 3.7; } if (e.probe === 'kratz' || e.probe === 'nag') H.s.sitzZ = 1; }), 1200);
     if (e.probe === 'demo') {
       // Fester Ablauf fürs Demovideo: Hintergrund, Taskleiste und ein nachgestellter Mauszeiger
@@ -2882,7 +2925,7 @@ if (SYMBOL) {
     begegne(dt);
     ordneTiefe();
     hunde.forEach((H, i) => { denke(H, dt); bewege(H, dt, jetzt / 1000, i); });
-    zeigeNamen();
+    zeigeNamen(); zeigeNapfInfo();
     hunde.forEach(H => wuensche(H, dt));
     hunde.forEach(pruefeKorb); zerre(dt); haltePlatzFrei(); hunde.forEach(H => vergrabe(H, dt));
     bewegeLeckerli(dt); pruefeStunde(); schneie(dt); glitzer(dt);
