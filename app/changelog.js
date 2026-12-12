@@ -1,5 +1,6 @@
 // Was sich je Fassung geändert hat – neueste zuerst. Wird im Einstellfenster unter „Was ist neu“ gezeigt.
 window.CHANGELOG = [
+  ['0.5.26', '12.12.2026', ['Hundehütte per Rechtsklick einem Hund zuweisen oder für alle freigeben; zugewiesen trägt sie sein Namensschild über dem Eingang']],
   ['0.5.25', '12.12.2026', ['Zur Musik dreht sich der Kopf im Takt auch nach links und rechts', 'Kopfnicken einstellbar: Stärke, Empfindlichkeit und Frequenzbereich, mit Live-Pegel und Schwelle (Desktop und System)']],
   ['0.5.24', '12.12.2026', ['Hunde mit kurzen Beinen und langer Schnauze (Dackel) fressen und trinken in den Napf statt darunter']],
   ['0.5.23', '12.12.2026', ['Speicherplätze: bis zu fünf Stände der Einstellungen samt Hunden ablegen und wieder laden (Desktop und System)', 'Mitnicken nur noch zum Bass: ohne Musik oder bei bloßen Geräuschen nickt kein Hund mehr']],

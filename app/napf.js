@@ -1,7 +1,9 @@
 // Rechtsklick-Menü am Napf: schickt die Wahl an den Hauptprozess.
 (async () => {
   const api = window.hunde, s = await api.napfStand(), tx = (de, en) => (s.en ? en : de);
-  document.getElementById('was').textContent = s.art === 'napf' ? tx('Futternapf', 'Food bowl') : tx('Wassernapf', 'Water bowl');
+  const huette = s.art === 'huette';
+  document.getElementById('was').textContent = huette ? tx('Hundehütte', 'Dog house') : s.art === 'napf' ? tx('Futternapf', 'Food bowl') : tx('Wassernapf', 'Water bowl');
+  if (huette) for (const el of document.querySelectorAll('#stand, [data-was=fuellen], #ft, #farben, #neu, hr')) el.style.display = 'none';
   const p = Math.round(Math.max(0, Math.min(1, s.fuell)) * 100);
   document.getElementById('balken').style.width = p + '%'; document.getElementById('prozent').textContent = p + ' %';
   document.getElementById('zu').textContent = tx('Zuweisen', 'Assign to');

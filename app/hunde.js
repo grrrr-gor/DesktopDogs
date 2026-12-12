@@ -1610,7 +1610,7 @@ const tagesTempo = () => (e.tagesform === false ? 1 : nacht() ? 0.82 : abend() ?
 function sucheSchlafplatz(H) {
   const s = H.s;
   if (s.kante || s.g > 0.1 || s.hoch > 0 || (s.platzN || 0) >= 2) return false;
-  const P = spielzeug.filter(T => T.platz && !T.griff && T.hoch < 0.05 && (!T.gast || T.gast === H)).sort((a, b) => Math.abs(a.x - s.x) - Math.abs(b.x - s.x))[0];
+  const P = spielzeug.filter(T => T.platz && !T.griff && T.hoch < 0.05 && (!T.gast || T.gast === H) && (T.art !== 'huette' || !e.huetteHund || e.huetteHund === H.c.id)).sort((a, b) => Math.abs(a.x - s.x) - Math.abs(b.x - s.x))[0];
   if (!P) return false;
   P.gast = H; s.platz = P;
   if (Math.abs(P.x - s.x) < 0.12) return false; // schon da
@@ -2500,11 +2500,12 @@ function stelleSpielzeug() {
 }
 // Zugewiesener Napf: vorn hängt das Namensschild seines Hundes (gleiche Form wie dessen Anhänger)
 function napfSchild(T) {
-  const h = T.hund ? (e.hunde || []).find(a => a.id === T.hund) : null, kenn = h ? h.id + '|' + (h.name || '') + '|' + (h.schild || 'knochen') : '';
+  const huette = T.art === 'huette', wem = huette ? e.huetteHund : T.hund; // die Hütte trägt das Schild über dem Eingang
+  const h = wem ? (e.hunde || []).find(a => a.id === wem) : null, kenn = h ? h.id + '|' + (h.name || '') + '|' + (h.schild || 'knochen') : '';
   if (T.schildKenn === kenn) return;
   T.schildKenn = kenn;
   if (T.schild) { T.root.remove(T.schild); gibFrei(T.schild); if (T.schild.material.map) T.schild.material.map.dispose(); T.schild = null; }
-  if (h) T.schild = glatt(T.root, geoFlaeche, new MeshBasicMaterial({ map: plakette(h.name || '', h.schild || 'knochen'), transparent: true }), [0, 0.0, 0.335], [0.3, 0.12, 1]);
+  if (h) T.schild = glatt(T.root, geoFlaeche, new MeshBasicMaterial({ map: plakette(h.name || '', h.schild || 'knochen'), transparent: true }), huette ? [0, 0.7, 0.668] : [0, 0.0, 0.335], huette ? [0.52, 0.21, 1] : [0.3, 0.12, 1]);
 }
 // Füllstand: fährt die Maus über einen Napf, steht darüber, wie voll er ist (und wem er gehört)
 let napfInfo = null, napfInfoFest = null;
@@ -2577,6 +2578,7 @@ function bewegeSpielzeug(dt) {
     else if (!T.fest) T.root.rotation.z = T.hoch > 0.02 && !T.griff ? T.root.rotation.z - T.vx * dt * 1.6 : zu(T.root.rotation.z, 0, dt, 12);
     if (T.inhalt) { const voll = T.fuell > 0.05; T.inhalt.scale.y = voll ? T.hoeheVoll * Math.max(0.3, T.fuell) : 0.02; T.inhalt.position.y = voll ? 0.075 : 0.02; }
     if (T.platz) platzLage(T, dt);
+    if (T.art === 'huette') napfSchild(T);
     let tz = T.platz ? T.z : ZT;
     if (T.fuell != null) {
       const E = hunde.find(A => A.s.napf === T && (A.s.akt === 'friss' || A.s.akt === 'trink'));
@@ -2838,6 +2840,7 @@ if (SYMBOL) {
       ev.preventDefault();
       const T = trefferDing(ev.clientX, ev.clientY), H = treffer(ev.clientX, ev.clientY);
       if (T && T.fuell != null && T.id && api.napfMenue) api.napfMenue(T.id, T.fuell); // Napf: Auffüllen, Zuweisen, Wegstellen
+      else if (T && T.art === 'huette' && api.napfMenue) api.napfMenue('huette', 0); // Hütte: Zuweisen, Wegstellen
       else if (T) api.raeumeWeg(T.art); else if (H) api.menue(H.c.id);
     });
     if (e.probe === 'bell') { hunde.forEach(H => { H.s.timer = 9; }); setTimeout(() => { hunde.forEach(belle); const H = hunde.find(A => A.bellA); let z = 0; const iv = setInterval(() => { if (!H || ++z > 40) return clearInterval(iv); console.log('PRUEF bell t=' + (H.bellA ? H.bellA.currentTime.toFixed(2) : '-') + ' ton=' + (H.bellA && H.bellH ? (H.bellH[Math.floor(H.bellA.currentTime * 50)] || 0) : '-') + ' maul=' + H.maul.scale.y.toFixed(3) + (H.maul.visible ? ' auf' : ' zu')); }, 60); }, 2500); }
