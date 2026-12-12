@@ -171,12 +171,20 @@ function setzeSpielzeug(liste) {
   if (einrichtFenster) einrichtFenster.webContents.send('spielzeug', e.spielzeug);
 }
 // Selbstaktualisierung über den Store WEBITapk: Fassung abfragen, laden, prüfen, exe tauschen, neu starten
+const GITHUB = 'https://github.com/grrrr-gor/DesktopDogs';
+const mitUpdate = () => fs.existsSync(path.join(__dirname, 'konfig.json')); // die öffentliche Fassung hat keinen Update-Dienst
 let updater = null, updateLaeuft = false;
 async function pruefeUpdate(vonHand) {
   if (fotoZiel || probe || updateLaeuft || !app.isPackaged) return;
   if (!vonHand && e.updates === false) return;
-  if (!fs.existsSync(path.join(__dirname, 'konfig.json'))) { // öffentliche Fassung ohne Update-Dienst
-    if (vonHand && tray) tray.displayBalloon({ title: 'DesktopDogs', content: tx('Diese Fassung aktualisiert sich nicht selbst. Neue Fassungen: github.com/grrrr-gor/DesktopDogs', 'This build does not update itself. New versions: github.com/grrrr-gor/DesktopDogs') });
+  if (!mitUpdate()) { // öffentliche Fassung ohne Update-Dienst
+    if (vonHand) {
+      const wahl = await dialog.showMessageBox({ type: 'info', title: 'DesktopDogs', noLink: true, cancelId: 1, defaultId: 0,
+        message: tx('Fassung ' + app.getVersion(), 'Version ' + app.getVersion()),
+        detail: tx('Diese Fassung aktualisiert sich nicht selbst. Neue Fassungen gibt es auf GitHub:\n' + GITHUB, 'This build does not update itself. New versions are published on GitHub:\n' + GITHUB),
+        buttons: [tx('GitHub öffnen', 'Open GitHub'), tx('Schließen', 'Close')] });
+      if (wahl.response === 0) shell.openExternal(GITHUB);
+    }
     return;
   }
   try {
@@ -214,14 +222,14 @@ function oeffneEinrichten(hundId) {
   einrichtFenster.loadFile(path.join(__dirname, 'app', 'einrichten.html'));
   einrichtFenster.on('closed', () => { einrichtFenster = null; });
 }
-const systemStand = () => ({ spielzeug: e.spielzeug, weg: e.weg, groesse: e.groesse, autostart: e.autostart, stupsen: !!e.stupsen, stunde: e.stunde !== false, saison: e.saison !== false, wuensche: e.wuensche !== false, spuren: e.spuren !== false, updates: e.updates !== false, laut: Number(e.laut ?? 0.4) || 0, mausLust: e.mausLust, tagesform: e.tagesform !== false, pauseMin: e.pauseMin, erinnerungen: e.erinnerungen, groessen: GROESSEN.map(([w, de, en]) => [w, tx(de, en)]), wahl, sprache: englisch() ? 'en' : 'de', sprachWahl: e.sprache, termine: e.termine !== false, deskCalendar: deskDa() });
+const systemStand = () => ({ mitUpdate: mitUpdate(), spielzeug: e.spielzeug, weg: e.weg, groesse: e.groesse, autostart: e.autostart, stupsen: !!e.stupsen, stunde: e.stunde !== false, saison: e.saison !== false, wuensche: e.wuensche !== false, spuren: e.spuren !== false, updates: e.updates !== false, laut: Number(e.laut ?? 0.4) || 0, mausLust: e.mausLust, tagesform: e.tagesform !== false, pauseMin: e.pauseMin, erinnerungen: e.erinnerungen, groessen: GROESSEN.map(([w, de, en]) => [w, tx(de, en)]), wahl, sprache: englisch() ? 'en' : 'de', sprachWahl: e.sprache, termine: e.termine !== false, deskCalendar: deskDa() });
 
 function baueMenue() {
   if (!tray) return;
   tray.setContextMenu(Menu.buildFromTemplate([
     { label: tx('Hunde einrichten …', 'Set up dogs …'), click: () => oeffneEinrichten() },
     { label: versteckMan ? tx('Hunde wieder zeigen', 'Show the dogs again') : tx('Hunde verstecken', 'Hide the dogs'), click: () => verstecke(!versteckMan) },
-    { label: tx('Nach Updates suchen (Fassung ' + app.getVersion() + ')', 'Check for updates (version ' + app.getVersion() + ')'), click: () => pruefeUpdate(true) },
+    { label: mitUpdate() ? tx('Nach Updates suchen (Fassung ' + app.getVersion() + ')', 'Check for updates (version ' + app.getVersion() + ')') : tx('Neue Fassungen auf GitHub … (Fassung ' + app.getVersion() + ')', 'New versions on GitHub … (version ' + app.getVersion() + ')'), click: () => pruefeUpdate(true) },
     { label: tx('Leckerli werfen (Strg+Alt+L)', 'Throw a treat (Ctrl+Alt+L)'), click: () => leckerli() },
     { type: 'separator' },
     { label: tx('Laufweg', 'Walking area'), submenu: [

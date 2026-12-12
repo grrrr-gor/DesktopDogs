@@ -1,5 +1,6 @@
 // Was sich je Fassung geändert hat – neueste zuerst. Wird im Einstellfenster unter „Was ist neu“ gezeigt.
 window.CHANGELOG = [
+  ['0.5.21', '12.12.2026', ['Fassung ohne Update-Dienst: „Neue Fassungen auf GitHub …“ öffnet ein Fenster mit Knopf zur Projektseite']],
   ['0.5.20', '12.12.2026', ['Der Astronautenhelm passt auch bei schmal eingestelltem Kopf; Knickohren bleiben im Helm']],
   ['0.5.19', '12.12.2026', ['Neuer Name: DesktopDogs – Einstellungen, Hunde und Updates bleiben erhalten', 'Neu: Tracht mit Lederhose, kariertem Hemd, Hosenträgern und Strümpfen (Kleidung) sowie Trachtenhut (Hut)', 'Unter dem Astronautenhelm bleiben die Ohren auch beim Laufen und Springen im Helm']],
   ['0.5.18', '12.12.2026', ['Neu: Astronautenhelm (Hut) und Astronautenanzug (Kleidung), passend zum Jetpack; unter dem Helm legen sich die Ohren an', 'Mit Jetpack fliegen die Hunde höher und wechseln unterwegs die Höhe']],
