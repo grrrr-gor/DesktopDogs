@@ -310,7 +310,12 @@ void main(){
   float hell = smoothstep(-0.55, 0.9, dot(n, uLicht)) * mix(0.62, 1.0, sch);
   float rand = pow(1.0 - abs(dot(n, rd)), 2.5);
   vec3 dunkel = c * vec3(0.68, 0.64, 0.73); // Schatten leicht kühl statt nur grau
-  c = mix(dunkel, c * 1.05, hell) * mix(0.76, 1.0, falte) + (c * 0.45 + 0.07) * rand * (0.45 + 0.55 * hell);
+  c = mix(dunkel, c * vec3(1.08, 1.05, 1.0), hell) * mix(0.76, 1.0, falte) + (c * 0.55 + 0.1) * rand * (0.45 + 0.55 * hell);
+  if (uGlanz < 0.01) { // Fell: feine Körnung wie kurze Plüschhaare, am Rand etwas kräftiger
+    float fk = fract(sin(dot(floor(p * 95.0), vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+    float fk2 = fract(sin(dot(floor(p * 47.0 + 3.1), vec3(26.7, 51.3, 17.9))) * 24634.63);
+    c *= 1.0 + (fk * 0.6 + fk2 * 0.4 - 0.5) * (0.07 + 0.08 * rand);
+  }
   // Glanzlicht: hängt am Licht, nicht an der Form – dreht sich also nicht mit
   float gl = max(dot(n, normalize(uLicht - rd)), 0.0);
   c += uGlanz * sch * (smoothstep(0.955, 0.975, gl) * 0.75 + pow(gl, 24.0) * 0.22);
@@ -480,9 +485,9 @@ function baueHund(c) {
   const irisM = new MeshBasicMaterial({ color: c.iris });
   const pupM = new MeshBasicMaterial({ color: 0x0b0808 });
   const weiss = new MeshBasicMaterial({ color: 0xffffff });
-  const rosa = new MeshStandardMaterial({ color: 0xf2919b, roughness: 0.6 });
+  const rosa = new MeshStandardMaterial({ color: 0xf2919b, roughness: 0.4 });
   const ohrInnen = new MeshStandardMaterial({ color: 0xe8aaa6, roughness: 0.7 });
-  const naseM = new MeshStandardMaterial({ color: 0x17110f, roughness: 0.6 });
+  const naseM = new MeshStandardMaterial({ color: 0x17110f, roughness: 0.28 });
   const gold = new MeshStandardMaterial({ color: 0xf4c542, roughness: 0.3, metalness: 0.35 });
   const schecke = c.zeichnung === 'schecke', punkte = c.zeichnung === 'punkte';
 
@@ -1157,7 +1162,7 @@ function baueHund(c) {
   if (c.schleife === 'hals') schleife(marke, [0, 0.07, 0.02], 0.6, 0);
 
   // Shader für die verschmolzene Form
-  H.mat = formMaterial(H.blobs, c.band);
+  H.mat = formMaterial(H.blobs, c.band); H.mat.uniforms.uFuzz.value = 0.032; // weicherer Plüschsaum als beim Spielzeug
   H.mat.uniforms.uKleid.value = (["weihnacht","jaeger","jacke","ringel","regen","biene","karo","matrose","punkte","hawaii","trikot","smoking","regenbogen","tarn","herzen","warn"].indexOf(c.pulli) + 1);
   if (c.pulli === 'eigen') { const u = H.mat.uniforms; u.uKleid.value = 17; u.uKleid2.value.set(c.pulliFarbe2 || '#ffffff'); u.uKleidBund.value.set(c.pulliBund || '#ffffff'); u.uKleidP.value.set(Math.max(0, ["uni","ringel","laengs","punkte","karo","herzen","zickzack","sterne","rauten","wellen","schach"].indexOf(c.pulliMuster)), zahl(c.pulliDichte, 1), zahl(c.pulliEmblemLage, 0)); } H.mat.uniforms.uKleidCol.value.set(c.pulliFarbe || '#c62f2f');
   { // Schnitt: Smoking und Trikot sind ganze Anzüge mit Ärmeln; beim eigenen Design ist beides wählbar
@@ -1462,13 +1467,13 @@ function bewege(H, dt, t, nr) {
   const ku = s.kuller;
   const lid = (q > 0.3 && akt !== 'platz') || gaehn > 0.35 || (akt === 'nies' && s.aktT < 0.55) ? 0.07 : s.kraul > 0.25 ? 0.1 : s.blinz < (s.blinzD || 0.2) ? 0.06 : 1;
   if (s.lid === undefined) s.lid = 1;
-  feder(s, 'lid', lid, dt, s.blinz < (s.blinzD || 0.2) + 0.5 ? s.blinzW || 30 : 30); // Lider schließen und öffnen weich
+  feder(s, 'lid', lid, dt, s.blinz < (s.blinzD || 0.2) + 0.8 ? s.blinzW || 9 : 12); // Lider schließen und öffnen weich und ohne Ruck
   if (e.probe === 'lid') s.lid = [1, 0.6, 0.35, 0.06][hunde.indexOf(H) % 4];
-  if (s.blinz < 0) { s.blinzW = 11 + Math.random() * Math.random() * 30; s.blinzD = 3.2 / s.blinzW + Math.random() * 0.1; s.blinz = (Math.random() < 0.15 ? 0.45 : 1.8 + Math.random() * 4.5) + s.blinzD; } // jedes Blinzeln mit eigenem Tempo, manchmal doppelt
+  if (s.blinz < 0) { s.blinzW = 6.5 + Math.random() * 4.5; s.blinzD = 3.4 / s.blinzW + 0.05 + Math.random() * 0.1; s.blinz = (Math.random() < 0.15 ? 0.45 : 1.8 + Math.random() * 4.5) + s.blinzD; } // jedes Blinzeln mit eigenem Tempo, manchmal doppelt
   // Zwinkern: schaut der Hund her, kneift er ab und zu ein Auge zu
   s.zwink = Math.max(0, (s.zwink || 0) - dt);
-  if (s.guckt && q < 0.3 && !(s.zwink > 0) && !(s.kraul > 0.25) && Math.random() < dt * 0.14) { s.zwink = 0.55; s.zwinkI = Math.random() < 0.5 ? 0 : 1; }
-  s.zwinkL = zu(s.zwinkL ?? 1, s.zwink > 0.2 ? 0.06 : 1, dt, 24);
+  if (s.guckt && q < 0.3 && !(s.zwink > 0) && !(s.kraul > 0.25) && Math.random() < dt * 0.14) { s.zwink = 0.9; s.zwinkI = Math.random() < 0.5 ? 0 : 1; }
+  s.zwinkL = zu(s.zwinkL ?? 1, s.zwink > 0.4 ? 0.06 : 1, dt, 8);
   H.kc.updateWorldMatrix(true, false); _f.set(0, 0, 1).transformDirection(H.kc.matrixWorld);
   const glX = klemme(-Math.atan2(_f.x, _f.z) * 0.035, -0.035, 0.035), glY = klemme(_f.y * 0.05, -0.02, 0.02);
   s.glBlitz = zu(s.glBlitz || 0, s.lid < 0.4 ? 1 : 0, dt, s.lid < 0.4 ? 30 : 3); // nach dem Blinzeln kurz größer
@@ -1481,7 +1486,7 @@ function bewege(H, dt, t, nr) {
     H.boegen[i].visible = kneif; H.augen[i].visible = !kneif;
     H.blicke[i].position.set(klemme(s.kyZ * 0.05, -0.045, 0.045) * (1 - 0.7 * ku) * (1 - s.schiel) + (i ? -0.05 : 0.05) * s.schiel, klemme(-s.kpZ * 0.06, -0.035, 0.035) * (1 - 0.7 * ku), 0);
     if (H.propeller && i === 0) H.propeller.rotation.y = t * (3 + 14 * Math.min(1, s.gang + s.freude));
-    H.pupillen[i].scale.set(0.086 * (1 + 0.42 * ku), 0.108 * (1 + 0.27 * ku), 0.045);
+    H.pupillen[i].scale.set(0.108 * (1 + 0.16 * ku), 0.124 * (1 + 0.13 * ku), 0.045);
     { const gk = (0.7 + 0.42 * ku) * (1 + 0.05 * Math.sin(t * 2.6 + s.ph0 + i) + 0.22 * s.glBlitz + 0.12 * Math.min(1, s.freude)); H.glanz[i].scale.set(gk, gk, 1); H.glanz[i].position.set(glX + 0.004 * Math.sin(t * 1.7 + s.ph0), glY + 0.003 * Math.cos(t * 2.1 + s.ph0), 0); } // nur in der Fläche: die Glanzpunkte bleiben vor der Pupille
   }
   // Freude: Rute, Zunge, Ohren
