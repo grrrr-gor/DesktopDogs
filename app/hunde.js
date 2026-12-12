@@ -550,7 +550,7 @@ function baueHund(c) {
     const f = kw / 0.56, gr = helmOhr ? Math.min(R.ohr * og, art === 'schlapp' ? 0.78 : 0.5) : R.ohr * og, schmal = 1 - 0.35 * sp;
     if (art === 'haeng') {
       // Knickohr: weiche Falte oben am Kopf, daran ein Lappen, der nach vorn herabhängt (Drehpunkt an der Falte)
-      const px = s * 0.37 * f, py = 0.385, pz = 0.1;
+      const px = s * (helmOhr ? 0.29 : 0.37) * f, py = helmOhr ? 0.33 : 0.385, pz = 0.1; // im Helm sitzt die Falte tiefer und weiter innen
       o.position.set(px, py, pz);
       o.userData.rx = kn >= 0.5 ? (kn - 0.5) * 0.5 : (kn - 0.5) * 1.8; // wenig Knick: der Lappen steht nach vorn ab
       if (helmOhr) { o.userData.rx = 0.12; o.scale.setScalar(Math.min(1, 0.85 / og)); } // im Helm liegt der Lappen an
@@ -722,6 +722,7 @@ function baueHund(c) {
       const f = 1 + 0.2 * Math.max(0, (R.ohr || 1) - 0.82); // große Ohren brauchen etwas mehr Platz; sie legen sich unter dem Helm an (siehe Ohren)
       const neig = 0.42; // der Helm sitzt quer zum Hals: vorn tiefer, hinten höher – so schneidet der Ring nicht in den Rücken
       const helm = new Group(); helm.position.set(0, 0.03 - m + 0.25 * (f - 1), 0.03 + 0.2 * sn); helm.rotation.x = neig; hg.add(helm);
+      helm.scale.setScalar(Math.max(1, 1 / zahl(c.kopfB, 1))); // ein schmal eingestellter Kopf ist nicht niedriger: der Helm schrumpft nicht mit
       const gr = [0.64 * f, 0.63 * f, (0.64 + 0.3 * sn) * f], null3 = [0, 0, 0]; // eng um den Kopf
       const schale = new MeshStandardMaterial({ color: c.hutFarbe || '#eef1f4', roughness: 0.45, metalness: 0.05, side: DoubleSide });
       const vb = 1.15, o1 = 0.42, o2 = 1.72, u = 2.28; // halbe Visierbreite, Visier von/bis (Polwinkel, im geneigten Helm), unterer Rand der Schale
@@ -1276,7 +1277,8 @@ function bewege(H, dt, t, nr) {
   }
   { // Flügelschlag: kräftig im Flug, kurz beim Flattern
     const an = s.flug ? 1 : s.flatterT > 0 ? 0.7 : 0; H.flat = zu(H.flat || 0, an, dt, 6);
-    if (H.jet) for (const [i, F] of H.jet.entries()) { F.visible = !!s.flug; const schub = s.flug && s.flug.t > 0.9 && s.flug.t < s.flug.dauer ? 1 : 0.45; F.rotation.x = -0.62 * s.trag; F.scale.set(1.5, 1.5, 1.35 * schub * (0.8 + 0.3 * Math.sin(t * 41 + i * 2) + 0.12 * Math.sin(t * 67 + i))); }
+    // „reise“: die Webfassung schickt den Hund im Flug an einen Ort – dann brennen die Düsen ebenfalls
+    if (H.jet) for (const [i, F] of H.jet.entries()) { F.visible = !!s.flug || !!s.reise; const schub = s.reise || (s.flug && s.flug.t > 0.9 && s.flug.t < s.flug.dauer) ? 1 : 0.45; F.rotation.x = -0.62 * s.trag; F.scale.set(1.5, 1.5, 1.35 * schub * (0.8 + 0.3 * Math.sin(t * 41 + i * 2) + 0.12 * Math.sin(t * 67 + i))); }
     if (H.jet && s.flug && s.flug.t > 0.9) { // Düsenstrahl: Feuer und Dampf schießen kräftig nach unten
       s.jetT = (s.jetT || 0) - dt;
       if (s.jetT <= 0) {
@@ -2860,7 +2862,7 @@ if (SYMBOL) {
     if (e.probe === 'leckerli') setTimeout(() => { maus.wx = 0.4; maus.wy = 2.5; wirfLeckerli(); }, 2600);
     if (e.probe === 'wende') hunde.forEach((H, i) => { H.s.timer = 9; H.s.yaw = i ? 0.6 : -0.6; H.s.yawZ = i ? -1.6 : 1.6; });
     if (e.probe === 'frisbee') setTimeout(() => { const T = spielzeug.find(A => A.art === 'frisbee'); if (T) { T.fangFest = true; hunde.forEach((H, i) => { lassFallen(H); H.s.laeuft = false; H.s.spiel = null; H.s.x = H.s.zx = 2 + i * 3; }); T.getragen = null; T.x = -7; T.hoch = 1.6; T.vx = 4.5; T.vy = 1.4; setInterval(() => console.log('PRUEF fang ' + hunde.map(H => 'x=' + H.s.x.toFixed(1) + ' h=' + H.s.hoch.toFixed(2) + (H.s.fang ? ' springt' : '') + (H.s.traegt ? ' trägt' : '')).join(' | ') + ' ok=' + T.fangOk), 300); window.__fr = setInterval(() => console.log('PRUEF frisbee x=' + T.x.toFixed(2) + ' h=' + T.hoch.toFixed(2) + ' rot=' + T.root.rotation.z.toFixed(2)), 300); } }, 2000);
-    if (e.probe === 'uniform' || e.probe === 'uniform2' || e.probe === 'brille' || e.probe === 'astro' || e.probe === 'tracht') setInterval(() => hunde.forEach((H, i) => { H.s.timer = 9; H.s.laeuft = false; H.s.guckt = false; H.s.aktT = 0; H.s.sitzZ = 0; H.s.x = (e.mitte == null ? 0 : (e.mitte - innerWidth / 2) / e.groesse) + (i - 2.5) * 2.2; H.s.yawZ = H.s.yaw = e.probe === 'brille' ? (i % 2 ? -0.5 : 0.5) : e.probe === 'uniform' ? [0.95, -0.95, 0.5, 2.5, -0.5, 1.1][i % 6] : [0.9, -0.9, 0.3, -0.3, 2.6, 1.1][i % 6]; }), 100);
+    if (e.probe === 'uniform' || e.probe === 'uniform2' || e.probe === 'brille' || e.probe === 'astro' || e.probe === 'astrow' || e.probe === 'tracht') setInterval(() => hunde.forEach((H, i) => { H.s.timer = 9; H.s.laeuft = false; H.s.guckt = false; H.s.aktT = 0; H.s.sitzZ = 0; H.s.x = (e.mitte == null ? 0 : (e.mitte - innerWidth / 2) / e.groesse) + (i - 2.5) * 2.2; H.s.yawZ = H.s.yaw = e.probe === 'brille' ? (i % 2 ? -0.5 : 0.5) : e.probe === 'uniform' ? [0.95, -0.95, 0.5, 2.5, -0.5, 1.1][i % 6] : [0.9, -0.9, 0.3, -0.3, 2.6, 1.1][i % 6]; }), 100);
     if (e.probe === 'anzug') setInterval(() => hunde.forEach((H, i) => { H.s.timer = 9; H.s.laeuft = false; H.s.guckt = false; H.s.aktT = 0; H.s.sitzZ = 0; H.s.x = (i - 2.5) * 2.2; H.s.yawZ = H.s.yaw = [2.6, -2.4, 0.5, 2.9, -1.3, 1.3][i % 6]; }), 100);
     if (e.probe === 'name' || e.probe === 'alle') hunde.forEach((H, i) => { H.s.timer = 9; H.s.yawZ = H.s.yaw = [0, 0.9, -0.9, 0, 2.6, -0.5][i % 6]; });
   } else {
