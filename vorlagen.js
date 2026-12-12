@@ -69,7 +69,7 @@ function saeubere(h) {
   r.schleife = eins(h && h.schleife, ['keine', 'kopf', 'ohr', 'hals'], 'keine'); r.schleifeFarbe = farbe(h && h.schleifeFarbe, '#e8508a');
   r.pulli = eins(h && h.pulli, ['keiner', 'weihnacht', 'jaeger', 'jacke', 'ringel', 'regen', 'biene', 'karo', 'matrose', 'punkte', 'hawaii', 'trikot', 'smoking', 'regenbogen', 'tarn', 'herzen', 'warn', 'eigen', 'uniform', 'astronaut', 'tracht'], 'keiner');
   r.uniform = eins(h && h.uniform, ['marineDE', 'navyUS', 'polizeiDE', 'polizeiUS', 'polizeiGB', 'polizeiFR', 'polizeiIT'], 'marineDE'); r.rang = Math.max(0, Math.min(10, Math.round(Number(h && h.rang) || 0)));
-  r.hut = eins(h && h.hut, ['keiner', 'zylinder', 'cowboy', 'party', 'krone', 'kappe', 'bommel', 'koch', 'stroh', 'zauber', 'helm', 'geweih', 'halo', 'propeller', 'blume', 'dienst', 'astronaut', 'tracht'], 'keiner'); r.hutFarbe = farbe(h && h.hutFarbe, '#2b2b33');
+  r.hut = eins(h && h.hut, ['keiner', 'zylinder', 'cowboy', 'party', 'krone', 'kappe', 'bommel', 'koch', 'stroh', 'zauber', 'helm', 'geweih', 'halo', 'propeller', 'blume', 'dienst', 'astronaut', 'tracht', 'pirat', 'wikinger', 'baske', 'fez', 'sombrero', 'kopfhoerer', 'stirnband', 'einhorn', 'teufel', 'katze'], 'keiner'); r.hutFarbe = farbe(h && h.hutFarbe, '#2b2b33');
   r.brille = eins(h && h.brille, ['keine', 'sonne', 'rund', 'eckig', 'herz', 'monokel', 'ski', 'pilot', 'stern', 'dreid', 'nerd'], 'keine');
   r.pulliMuster = eins(h && h.pulliMuster, ['uni','ringel','laengs','punkte','karo','herzen','zickzack','sterne','rauten','wellen','schach'], 'ringel');
   r.pulliSchnitt = eins(h && h.pulliSchnitt, ['pulli', 'anzug'], 'pulli'); r.pulliKragen = eins(h && h.pulliKragen, ['halsband', 'fliege'], 'halsband');

@@ -504,7 +504,8 @@ function baueHund(c) {
   teil(kc, { pos: [-0.13 * schnB, -0.17, 0.38], scale: [0.2 * schnB, 0.17 * (0.5 + 0.5 * schnB), 0.16], col: c.schnauze, k: 0.07 });
   teil(kc, { pos: [0.13 * schnB, -0.17, 0.38], scale: [0.2 * schnB, 0.17 * (0.5 + 0.5 * schnB), 0.16], col: c.schnauze, k: 0.07 });
   if (sn > 0) teil(kc, { pos: [0, -0.16, 0.36 + sn * 0.5], scale: [0.19 * schnB, 0.15 * (0.4 + 0.6 * schnB), 0.16 + sn * 0.6], col: c.schnauze, k: 0.07 }); // längere Schnauze
-  if (locken > 0.05) teil(kc, { pos: [0, kh * 0.82, 0.02], scale: [0.2 + 0.1 * locken, 0.14 + 0.1 * locken, 0.2 + 0.08 * locken], col: c.fell, k: 0.05 }); // Haarschopf
+  const hutDeckt = c.hut && !['keiner', 'blume', 'halo', 'kopfhoerer', 'katze', 'teufel', 'einhorn', 'stirnband', 'geweih'].includes(c.hut); // unter einem Hut liegt der Schopf flach
+  if (locken > 0.05 && !hutDeckt) teil(kc, { pos: [0, kh * 0.82, 0.02], scale: [0.2 + 0.1 * locken, 0.14 + 0.1 * locken, 0.2 + 0.08 * locken], col: c.fell, k: 0.05 }); // Haarschopf
   H.kinn = teil(kc, { pos: [0, -0.28, 0.34 + sn * 0.8], scale: [0.13, 0.09, 0.13], col: c.schnauze, k: 0.06 });
   H.maul = glatt(kc, geoKugel, new MeshBasicMaterial({ color: 0x4a171c }), [0, -0.3, 0.45 + sn], [0.09, 0.06, 0.07]); H.maul.visible = false;
   glatt(kc, geoKugel, naseM, [0, -0.065, 0.52 + sn], [0.085, 0.06, 0.05]);
@@ -737,6 +738,85 @@ function baueHund(c) {
       const ry = Math.cos(u) * gr[1], rr = Math.sin(u);
       glatt(helm, new TorusGeometry(rr, 0.07, 14, 48), new MeshStandardMaterial({ color: 0xd9dee5, roughness: 0.3, metalness: 0.55 }), [0, ry - 0.02, 0], [gr[0] * 1.03, gr[2] * 1.03, 1], [P / 2, 0, 0]);
       glatt(helm, new TorusGeometry(rr + 0.04, 0.026, 10, 48), new MeshStandardMaterial({ color: 0xe2572b, roughness: 0.5 }), [0, ry + 0.06, 0], [gr[0] * 1.03, gr[2] * 1.03, 1], [P / 2, 0, 0]);
+    } else if (c.hut === 'pirat') { // Dreispitz: flache Krone, drei hochgeschlagene Krempen mit goldener Borte, vorn der Totenkopf
+      const pg = new Group(); pg.scale.setScalar(1.5); pg.position.y = -0.05; hg.add(pg);
+      const halb = new SphereGeometry(1, 28, 14, 0, Math.PI * 2, 0, Math.PI / 2);
+      glatt(pg, halb, hutM, [0, 0.0, 0], [0.25, 0.17, 0.25]);
+      for (const w of [0, 2.094, -2.094]) {
+        const kg = new Group(); kg.rotation.y = w; pg.add(kg);
+        glatt(kg, geoKugel, hutM, [0, 0.085, 0.27], [0.33, 0.115, 0.035], [-0.42, 0, 0]);
+        glatt(kg, geoKugel, gold, [0, 0.165, 0.238], [0.27, 0.016, 0.018], [-0.42, 0, 0]);
+      }
+      glatt(pg, geoKugel, hell, [0, 0.1, 0.31], [0.05, 0.046, 0.016], [-0.42, 0, 0]);
+      glatt(pg, geoKugel, hell, [0, 0.062, 0.322], [0.03, 0.022, 0.014], [-0.42, 0, 0]);
+      for (const sx of [-1, 1]) {
+        glatt(pg, geoKugel, hutM, [sx * 0.019, 0.105, 0.325], [0.012, 0.014, 0.006]);
+        glatt(pg, geoKapsel, hell, [0, 0.07, 0.3], [0.009, 0.05, 0.009], [-0.42, 0, sx * 0.95]);
+      }
+    } else if (c.hut === 'wikinger') { // Helm mit Stirnreif, Nasenschutz, Nieten und zwei geschwungenen Hörnern
+      const stahl = new MeshStandardMaterial({ color: c.hutFarbe || '#9aa3ad', roughness: 0.35, metalness: 0.75 }), horn = new MeshStandardMaterial({ color: 0xf1e6cf, roughness: 0.55 });
+      const pg = new Group(); pg.scale.setScalar(1.42); pg.position.y = -0.085; hg.add(pg);
+      glatt(pg, new SphereGeometry(1, 28, 14, 0, Math.PI * 2, 0, Math.PI / 2), stahl, [0, -0.02, 0], [0.285, 0.25, 0.285]);
+      glatt(pg, new TorusGeometry(0.283, 0.03, 10, 36), gold, [0, 0.0, 0], [1, 1, 1], [Math.PI / 2, 0, 0]);
+      glatt(pg, geoKugel, gold, [0, 0.12, 0], [0.03, 0.125, 0.285]);
+      glatt(pg, geoKugel, gold, [0, -0.05, 0.285], [0.028, 0.07, 0.016]);
+      for (let i = 0; i < 8; i++) { const w = (i + 0.5) / 8 * Math.PI * 2; glatt(pg, geoKugel, stahl, [Math.sin(w) * 0.305, 0.0, Math.cos(w) * 0.305], [0.016, 0.016, 0.016]); }
+      for (const sx of [-1, 1]) {
+        glatt(pg, new CylinderGeometry(0.06, 0.066, 0.05, 16), gold, [sx * 0.27, 0.07, 0], [1, 1, 1], [0, 0, -sx * 1.25]);
+        [[0.33, 0.1, 0.052, 1.15], [0.4, 0.16, 0.044, 0.7], [0.44, 0.24, 0.034, 0.3], [0.45, 0.32, 0.022, 0.05]].forEach(([px, py, r, w]) => glatt(pg, geoKapsel, horn, [sx * px, py, 0], [r, 0.05, r], [0, 0, -sx * w]));
+      }
+    } else if (c.hut === 'baske') { // Baskenmütze: flacher, weicher Teller, schräg aufgesetzt, mit Stummel in der Mitte
+      const bg = new Group(); bg.rotation.set(0.05, 0, -0.22); bg.position.set(0.03, -0.03, 0); bg.scale.setScalar(1.3); hg.add(bg);
+      glatt(bg, new TorusGeometry(0.2, 0.03, 10, 32), hutM, [0, 0.02, 0], [1, 1, 1], [Math.PI / 2, 0, 0]);
+      glatt(bg, geoKugel, hutM, [0.03, 0.075, 0], [0.31, 0.06, 0.3]);
+      glatt(bg, geoKapsel, hutM, [0.03, 0.14, 0], [0.012, 0.018, 0.012]);
+    } else if (c.hut === 'fez') { // Fez: leicht verjüngter Kegelstumpf mit Quaste an einer Kordel
+      glatt(hg, new CylinderGeometry(0.135, 0.175, 0.24, 32), hutM, [0, 0.13, 0], [1, 1, 1]);
+      glatt(hg, geoKugel, hutM, [0, 0.25, 0], [0.135, 0.012, 0.135]);
+      const dm = new MeshStandardMaterial({ color: 0x20202a, roughness: 0.8 });
+      glatt(hg, geoKugel, dm, [0, 0.262, 0], [0.018, 0.012, 0.018]);
+      H.quaste = new Group(); H.quaste.position.set(0, 0.262, 0); hg.add(H.quaste);
+      glatt(H.quaste, geoKapsel, dm, [0.08, -0.005, 0], [0.006, 0.065, 0.006], [0, 0, Math.PI / 2]);
+      glatt(H.quaste, geoKapsel, dm, [0.155, -0.07, 0], [0.006, 0.05, 0.006]);
+      glatt(H.quaste, geoKugel, dm, [0.155, -0.16, 0], [0.024, 0.05, 0.024]);
+    } else if (c.hut === 'sombrero') { // Sombrero: sehr breite, am Rand hochgebogene Krempe, hohe Spitze, Zierband
+      glatt(hg, new CylinderGeometry(0.54, 0.5, 0.03, 44), hutM, [0, 0.03, 0], [1, 1, 0.9]);
+      glatt(hg, new TorusGeometry(0.535, 0.04, 10, 44), hutM, [0, 0.065, 0], [1, 0.9, 1], [Math.PI / 2, 0, 0]);
+      glatt(hg, new TorusGeometry(0.535, 0.016, 8, 44), rotM, [0, 0.106, 0], [1, 0.9, 1], [Math.PI / 2, 0, 0]);
+      glatt(hg, new CylinderGeometry(0.11, 0.215, 0.26, 32), hutM, [0, 0.16, 0], [1, 1, 0.95]);
+      glatt(hg, geoKugel, hutM, [0, 0.285, 0], [0.112, 0.05, 0.106]);
+      glatt(hg, new CylinderGeometry(0.2, 0.218, 0.05, 32), rotM, [0, 0.07, 0], [1, 1, 0.95]);
+      for (let i = 0; i < 10; i++) { const w = i / 10 * Math.PI * 2; glatt(hg, geoKugel, gold, [Math.sin(w) * 0.214, 0.07, Math.cos(w) * 0.203], [0.018, 0.018, 0.012]); }
+    } else if (c.hut === 'kopfhoerer') { // Kopfhörer: Bügel über den Kopf, gepolsterte Muscheln seitlich; wippen beim Musiknicken von selbst mit
+      // sitzt am Kopf selbst (nicht in der geneigten Hutgruppe) und folgt genau dessen Halbachsen, damit nichts durch den Kopf geht
+      const dm = new MeshStandardMaterial({ color: 0x23232b, roughness: 0.6 }), ax = R.kw + 0.045, ay = R.kh + 0.045;
+      glatt(kc, new TorusGeometry(1, 0.05, 10, 48, Math.PI), dm, [0, 0, -0.03], [ax, ay, 0.55]);
+      glatt(kc, new TorusGeometry(1, 0.075, 10, 24, 0.8), hutM, [0, 0, -0.03], [ax, ay, 0.8], [0, 0, (Math.PI - 0.8) / 2]);
+      for (const sx of [-1, 1]) {
+        glatt(kc, new CylinderGeometry(0.15, 0.165, 0.1, 28), hutM, [sx * (ax + 0.035), 0, -0.03], [1, 1, 1], [0, 0, Math.PI / 2]);
+        glatt(kc, new TorusGeometry(0.135, 0.045, 10, 28), dm, [sx * (ax - 0.015), 0, -0.03], [1, 1, 1], [0, Math.PI / 2, 0]);
+        glatt(kc, geoKugel, gold, [sx * (ax + 0.087), 0, -0.03], [0.008, 0.07, 0.07]);
+      }
+    } else if (c.hut === 'stirnband') { // Schweißband: breites Frotteeband um die Stirn mit zwei Streifen; folgt der Kopfform
+      const y0 = 0.5 * R.kh, hb = 0.11, rad = y => Math.sqrt(Math.max(0.05, 1 - (y / R.kh) ** 2)) + 0.03;
+      const band = glatt(kc, new CylinderGeometry(rad(y0 + hb / 2), rad(y0 - hb / 2), hb, 48, 1, true), hutM, [0, y0, 0], [R.kw, 1, 0.5]); band.material.side = 2;
+      for (const dy of [0.028, -0.028]) glatt(kc, new TorusGeometry(rad(y0 + dy) + 0.004, 0.011, 6, 48), hell, [0, y0 + dy, 0], [R.kw, 0.5, 1], [Math.PI / 2, 0, 0]);
+    } else if (c.hut === 'einhorn') { // Einhorn: gedrehtes Horn auf der Stirn, darunter ein Blütenkranz
+      const hn = new Group(); hn.position.set(0, 0.0, 0.13); hn.rotation.x = 0.42; hg.add(hn);
+      const perl = new MeshStandardMaterial({ color: c.hutFarbe || '#f6e7b0', roughness: 0.3, metalness: 0.35 });
+      glatt(hn, new CylinderGeometry(0.004, 0.058, 0.36, 20), perl, [0, 0.18, 0], [1, 1, 1]);
+      for (let i = 0; i < 7; i++) { const y = 0.03 + i * 0.045, r = 0.058 * (1 - y / 0.36) + 0.006; glatt(hn, new TorusGeometry(r, 0.011 * (1 - i * 0.08), 6, 18), gold, [0, y, 0], [1, 1, 1], [Math.PI / 2 + 0.35, 0, 0]); }
+      [[-0.1, 0xff8fb5], [0, 0xb99cf0], [0.1, 0x8fd0ff]].forEach(([px, f]) => { const m = new MeshStandardMaterial({ color: f, roughness: 0.6 }); for (let i = 0; i < 5; i++) { const w = i / 5 * Math.PI * 2; glatt(hg, geoKugel, m, [px + Math.sin(w) * 0.03, -0.01 - Math.abs(px) * 0.25 + Math.cos(w) * 0.03, 0.262 - Math.abs(px) * 0.3], [0.024, 0.024, 0.012]); } glatt(hg, geoKugel, gold, [px, -0.01 - Math.abs(px) * 0.25, 0.272 - Math.abs(px) * 0.3], [0.014, 0.014, 0.01]); });
+    } else if (c.hut === 'teufel') { // zwei kurze, nach innen gebogene Hörner
+      for (const sx of [-1, 1]) [[0.2, -0.01, 0.06, 0.45], [0.235, 0.075, 0.048, 0.15], [0.228, 0.165, 0.033, -0.3], [0.198, 0.225, 0.017, -0.75]].forEach(([px, py, r, w]) => glatt(hg, geoKapsel, hutM, [sx * px, py, 0.03], [r, 0.047, r], [0, 0, -sx * w]));
+    } else if (c.hut === 'katze') { // Haarreif mit zwei spitzen Katzenohren, innen rosa; der Reif folgt der Kopfform
+      const rosaM = new MeshStandardMaterial({ color: 0xf7a8c0, roughness: 0.7 }), ax = R.kw + 0.03, ay = R.kh + 0.03;
+      glatt(kc, new TorusGeometry(1, 0.04, 8, 48, Math.PI), hutM, [0, 0, 0.02], [ax, ay, 0.6]);
+      for (const sx of [-1, 1]) {
+        const a = 0.3, og = new Group(); og.position.set(sx * Math.sin(a) * ax, Math.cos(a) * ay - 0.02, 0.02); og.rotation.z = -sx * a; kc.add(og);
+        glatt(og, new ConeGeometry(0.17, 0.34, 4), hutM, [0, 0.15, 0], [1, 1, 0.4], [0, Math.PI / 4, 0]);
+        glatt(og, new ConeGeometry(0.105, 0.22, 4), rosaM, [0, 0.12, 0.04], [1, 1, 0.3], [0, Math.PI / 4, 0]);
+      }
     } else if (c.hut === 'halo') {
       glatt(hg, new TorusGeometry(0.2, 0.028, 12, 40), new MeshStandardMaterial({ color: c.hutFarbe || '#f6d24a', roughness: 0.3, metalness: 0.4, emissive: c.hutFarbe || '#f6d24a', emissiveIntensity: 0.35 }), [0, 0.3, 0], [1, 1, 1], [Math.PI / 2, 0, 0]);
     } else if (c.hut === 'propeller') {
@@ -828,10 +908,16 @@ function baueHund(c) {
       glatt(tg, geoKugel, dunkel, [0, oben + 0.22, 0.06], [0.205, 0.05, 0.245]);
       glatt(tg, geoKugel, new MeshStandardMaterial({ color: 0xf0c030, roughness: 0.35, metalness: 0.5 }), [0, oben + 0.12, -0.25], [0.025, 0.025, 0.02]);
     } else if (c.tragen === 'fluegel') {
+      // Vogelflügel: sitzen hinter den Schultern, sind nach hinten geneigt (die Oberseite zeigt schräg nach oben) und haben ein Handgelenk,
+      // an dem die Handschwingen dem Arm beim Schlagen nachlaufen
       for (const sx of [-1, 1]) {
-        const fg = new Group(); fg.position.set(sx * 0.08, oben - 0.02, 0.12); fg.rotation.set(-0.25, 0, -sx * 0.5); tg.add(fg); (H.fluegel = H.fluegel || []).push({ g: fg, sx, rz: -sx * 0.5, weit: 0.6 });
-        [[0.24, 0.3, 0.1], [0.19, 0.2, 0.45], [0.14, 0.12, 0.8]].forEach(([l, y, w], i) => glatt(fg, geoKugel, weiss, [sx * (0.1 + l * 0.75 * Math.cos(w)), y + l * 0.2, -i * 0.012], [l, 0.085 - i * 0.012, 0.028], [0, 0, sx * w]));
-        glatt(fg, geoKugel, weiss, [sx * 0.07, 0.12, 0], [0.1, 0.14, 0.035]);
+        const fg = new Group(); fg.position.set(sx * 0.09, oben - 0.03, -0.03); fg.rotation.set(-0.5, 0, -sx * 0.35); tg.add(fg);
+        const hand = new Group(); hand.position.set(sx * 0.2, 0.2, 0); fg.add(hand);
+        (H.fluegel = H.fluegel || []).push({ g: fg, hand, sx, rx: -0.5, rz: -sx * 0.35, weit: 0.6, vogel: true });
+        glatt(fg, geoKugel, weiss, [sx * 0.11, 0.11, 0.004], [0.15, 0.05, 0.034], [0, 0, sx * 0.8]); // Arm (Vorderkante)
+        glatt(fg, geoKugel, weiss, [sx * 0.05, 0.05, 0], [0.085, 0.1, 0.034]); // Ansatz
+        [[0.17, 0.04, 0.02, -0.25], [0.19, 0.1, 0.07, -0.05], [0.2, 0.15, 0.12, 0.12]].forEach(([l, px, py, w], i) => glatt(fg, geoKugel, weiss, [sx * (px + l * 0.7 * Math.cos(w)), py + l * 0.7 * Math.sin(w), -0.008 - i * 0.006], [l, 0.05, 0.02], [0, 0, sx * w])); // Armschwingen
+        [[0.27, 0.72], [0.26, 0.48], [0.23, 0.24], [0.19, 0.02]].forEach(([l, w], i) => glatt(hand, geoKugel, weiss, [sx * l * 0.78 * Math.cos(w), l * 0.78 * Math.sin(w), -0.004 - i * 0.007], [l, 0.043, 0.018], [0, 0, sx * w])); // Handschwingen
       }
     } else if (c.tragen === 'jetpack') { // zwei Tanks mit Düsen auf dem Rücken; im Flug hängt der Hund daran wie hochgehoben
       gurt(0.2); gurt(-0.08);
@@ -849,13 +935,13 @@ function baueHund(c) {
       glatt(tg, geoKugel, dunkel, [0, oben + 0.09, 0.03], [0.2, 0.045, 0.1]);
     } else if (c.tragen === 'schmetter') {
       for (const sx of [-1, 1]) {
-        const fg = new Group(); fg.position.set(sx * 0.05, oben - 0.02, 0.1); fg.rotation.set(-0.2, -sx * 0.25, -sx * 0.25); tg.add(fg); (H.fluegel = H.fluegel || []).push({ g: fg, sx, rz: -sx * 0.25, weit: 0.75 });
+        const fg = new Group(); fg.position.set(sx * 0.05, oben - 0.02, 0.0); fg.rotation.set(-0.2, -sx * 0.25, -sx * 0.25); tg.add(fg); (H.fluegel = H.fluegel || []).push({ g: fg, sx, rz: -sx * 0.25, weit: 0.75 });
         glatt(fg, geoKugel, tm, [sx * 0.2, 0.3, 0], [0.2, 0.22, 0.016]);
         glatt(fg, geoKugel, tm, [sx * 0.15, 0.06, 0], [0.14, 0.13, 0.016]);
         glatt(fg, geoKugel, weiss, [sx * 0.23, 0.33, 0.012], [0.075, 0.085, 0.012]);
         glatt(fg, geoKugel, dunkel, [sx * 0.16, 0.06, 0.012], [0.05, 0.05, 0.012]);
       }
-      glatt(tg, geoKapsel, dunkel, [0, oben + 0.06, 0.1], [0.025, 0.06, 0.025]);
+      glatt(tg, geoKapsel, dunkel, [0, oben + 0.06, 0.0], [0.025, 0.06, 0.025]);
     } else if (c.tragen === 'umhang') {
       glatt(tg, new SphereGeometry(1, 36, 18, 0, Math.PI * 2, 0, Math.PI * 0.56), tm, [0, 0.02, -0.07], [H.bw * 1.1, H.bh * 1.1, H.lang * 0.98]);
       glatt(tg, geoKugel, new MeshStandardMaterial({ color: 0xf0c030, roughness: 0.35, metalness: 0.5 }), [0, oben * 0.72, H.lang * 0.62], [0.04, 0.04, 0.03]);
@@ -1291,7 +1377,16 @@ function bewege(H, dt, t, nr) {
         for (const F of H.jet) { F.getWorldPosition(_v).project(kamera); strahl((_v.x * 0.5 + 0.5) * innerWidth, (1 - (_v.y * 0.5 + 0.5)) * innerHeight, H.root.rotation.z, H.gr, s.flug.t < s.flug.dauer ? 1 : 0.55); }
       }
     }
-    if (H.fluegel) for (const F of H.fluegel) F.g.rotation.z = F.rz + F.sx * H.flat * (0.15 - F.weit * Math.sin(t * (s.flug ? 17 : 21) + s.ph0));
+    if (H.fluegel) for (const F of H.fluegel) {
+      const ph = t * (s.flug ? 17 : 21) + s.ph0;
+      if (!F.vogel) { F.g.rotation.z = F.rz + F.sx * H.flat * (0.15 - F.weit * Math.sin(ph)); continue; }
+      // Vogelschlag: der Abschlag ist schneller als der Aufschlag, die Hand läuft dem Arm nach und knickt beim Aufschlag ein,
+      // die Fläche stellt sich beim Abschlag flach und beim Aufschlag schräg
+      const schlag = Math.sin(ph + 0.45 * Math.cos(ph)), nach = Math.sin(ph - 0.9);
+      F.g.rotation.z = F.rz + F.sx * H.flat * (0.2 - F.weit * 1.15 * schlag);
+      F.hand.rotation.z = F.sx * (-0.55 * (1 - H.flat) - H.flat * (0.1 + 0.5 * nach)); // in Ruhe angelegt
+      F.g.rotation.x = F.rx + H.flat * 0.3 * Math.cos(ph);
+    }
   }
   // Loslassen: fallen lassen, unten kurz hüpfen
   if (!s.griff && s.hoch > 0 && !s.flug) {
@@ -2739,6 +2834,7 @@ function tuerStand(T, deck, auf) {
 }
 function tuerWeg(T) { szene.remove(T.root); T.root.traverse(gibFrei); }
 window.__gast = () => { const H = hunde.find(A => A.c.gast); return JSON.stringify({ hunde: hunde.length, gast: H ? H.c.name + '/' + H.c.rasse : null, deck: H ? +(H.deck ?? 1).toFixed(2) : null, x: H ? +H.s.x.toFixed(1) : null, spiel: gastSpiel ? gastSpiel.art + ' t=' + gastSpiel.t.toFixed(1) + ' Tür ' + gastSpiel.tuer.deck.toFixed(2) + '/' + gastSpiel.tuer.auf.toFixed(2) : null }); }; // Prüfhilfe
+window.__pruef = { get hunde() { return hunde; }, get spielzeug() { return spielzeug; }, desk }; // Prüfhilfe für Testläufe
 let gastSpiel = null; // { H, tuer, art: 'kommt' | 'geht', t }
 function gastKommt(H) {
   const rand = Math.max(1, welt.breite / 2 - 2.5), x = (Math.random() * 2 - 1) * rand;

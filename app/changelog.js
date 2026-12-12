@@ -1,5 +1,6 @@
 // Was sich je Fassung geändert hat – neueste zuerst. Wird im Einstellfenster unter „Was ist neu“ gezeigt.
 window.CHANGELOG = [
+  ['0.5.30', '12.12.2026', ['Zehn neue Kopfbedeckungen: Piratenhut, Wikingerhelm, Baskenmütze, Fez, Sombrero, Kopfhörer, Stirnband, Einhorn-Horn, Teufelshörner, Katzenohren', 'Engelsflügel sitzen weiter hinten, sind nach hinten geneigt und schlagen wie Vogelflügel (schneller Abschlag, nachlaufende Handschwingen)', 'Unter einem Hut liegt der Haarschopf flach, statt den Hut zu verdecken']],
   ['0.5.29', '12.12.2026', ['Beim Fressen und Trinken nicken die Hunde nicht mehr zur Musik', 'Zufallshund: die Tür schwingt ohne Schieflage auf']],
   ['0.5.28', '12.12.2026', ['Zufallshund: eine Tür erscheint, ein zufällig erstellter Hund kommt heraus, bleibt eine einstellbare Zeit und geht durch eine Tür wieder (Desktop und System)']],
   ['0.5.27', '12.12.2026', ['Mehrere Hundehütten: über das Rechtsklick-Menü weitere aufstellen (bis zu vier), jede einzeln zuweisen oder wegstellen']],
