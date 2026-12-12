@@ -308,6 +308,7 @@ let gastJetzt = false;
 function gastWeg() { if (!gast) return; gast = null; gastGeht = 0; gastNaechst = 0; gastJetzt = false; if (fenster) fenster.webContents.send('einstellungen', fuerBuehne()); }
 ipcMain.on('gastWeg', ev => { if (fenster && ev.sender === fenster.webContents) gastWeg(); });
 setInterval(gastTakt, 5000);
+if (probe === 'gast' && schalter('adoptiere')) setTimeout(adoptiere, 7000); // Prüflauf: der Gast wird nach sieben Sekunden adoptiert
 // Kopfnicken zur Musik: Stärke des Nickens, Empfindlichkeit (ab welchem Pegel ein Schlag zählt), Frequenzbereich in Hz
 const nick = () => {
   const n = e.nick && typeof e.nick === 'object' ? e.nick : {}, z = (w, v, a, b) => (Number.isFinite(+w) ? Math.max(a, Math.min(b, +w)) : v);
@@ -629,7 +630,25 @@ ipcMain.on('trick', (ev, art) => {
   }
   else if (['sitz', 'platz', 'pfote', 'maenn', 'blasen', 'jagen'].includes(art) && fenster) fenster.webContents.send('trick', { id, art });
 });
-ipcMain.on('menue', (ev, id) => { if (fenster && ev.sender === fenster.webContents) oeffneTricks(String(id)); });
+ipcMain.on('menue', (ev, id) => {
+  if (!fenster || ev.sender !== fenster.webContents) return;
+  if (gast && String(id) === gast.id) { // Zufallshund: lässt sich adoptieren und gehört dann fest dazu
+    const voll = e.hunde.length >= HOECHSTENS, name = gast.name || tx('Hund', 'dog');
+    return Menu.buildFromTemplate([
+      { label: tx(name + ' adoptieren', 'Adopt ' + name), enabled: !voll, click: adoptiere },
+      ...(voll ? [{ label: tx('Kein Platz: höchstens ' + HOECHSTENS + ' Hunde', 'No room: at most ' + HOECHSTENS + ' dogs'), enabled: false }] : []),
+    ]).popup({ window: fenster });
+  }
+  oeffneTricks(String(id));
+});
+function adoptiere() {
+  if (!gast || e.hunde.length >= HOECHSTENS) return;
+  const h = { ...gast }; delete h.gast; // behält seine Kennung: die Bühne lässt ihn stehen, wo er ist
+  e.hunde.push(saeubere(h)); e.hunde[e.hunde.length - 1].id = h.id;
+  gast = null; gastGeht = 0; gastNaechst = 0; gastJetzt = false;
+  speichere();
+  if (fenster) { fenster.webContents.send('einstellungen', fuerBuehne()); setTimeout(() => { if (fenster) fenster.webContents.send('trick', { art: 'adoptiert', id: h.id }); }, 400); }
+}
 const vomMenue = ev => einrichtFenster && ev.sender === einrichtFenster.webContents;
 ipcMain.handle('system', () => systemStand());
 ipcMain.on('system', (ev, teil) => {

@@ -783,7 +783,8 @@ function baueHund(c) {
       glatt(helm, new SphereGeometry(1, 24, 10, P / 2 - vb, 2 * vb, 0, o1), schale, null3, gr);                   // Stirn über dem Visier
       glatt(helm, new SphereGeometry(1, 24, 8, P / 2 - vb, 2 * vb, o2, u - o2), schale, null3, gr);               // Kinnteil unter dem Visier
       const glas = glatt(helm, new SphereGeometry(1, 28, 18, P / 2 - vb, 2 * vb, o1, o2 - o1), new MeshStandardMaterial({ color: 0xbfe2ff, roughness: 0.05, metalness: 0.2, transparent: true, opacity: 0.22, depthWrite: false }), null3, gr.map(v => v * 0.985)); if (glas) glas.renderOrder = 6;
-      const glanz = glatt(helm, new SphereGeometry(1, 16, 10, P / 2 + 0.25, 0.6, o1 + 0.12, 0.45), new MeshStandardMaterial({ color: 0xffffff, roughness: 0.1, transparent: true, opacity: 0.4, depthWrite: false }), null3, gr.map(v => v * 0.99)); if (glanz) glanz.renderOrder = 7;
+      const gp = H.helmGlanz = new Group(); helm.add(gp); // Drehpunkt: der Glanz bleibt bei jeder Kopfdrehung dem Betrachter schräg zugewandt
+      const glanz = glatt(gp, new SphereGeometry(1, 16, 10, P / 2 + 0.25, 0.6, o1 + 0.12, 0.45), new MeshStandardMaterial({ color: 0xffffff, roughness: 0.1, transparent: true, opacity: 0.4, depthWrite: false }), null3, gr.map(v => v * 0.99)); if (glanz) glanz.renderOrder = 7;
       // Halsring am unteren Rand der Schale, darüber ein orangefarbener Streifen
       const ry = Math.cos(u) * gr[1], rr = Math.sin(u);
       glatt(helm, new TorusGeometry(rr, 0.07, 14, 48), new MeshStandardMaterial({ color: 0xd9dee5, roughness: 0.3, metalness: 0.55 }), [0, ry - 0.02, 0], [gr[0] * 1.03, gr[2] * 1.03, 1], [P / 2, 0, 0]);
@@ -1381,6 +1382,10 @@ function bewege(H, dt, t, nr) {
   H.kinn.position.y = -0.28 - 0.075 * auf;
   H.maul.visible = auf > 0.05; H.maul.scale.y = 0.02 + 0.06 * auf;
   if (H.maulDing) H.maulDing.visible = !s.traegt && !s.spiel && auf < 0.25 && !['friss', 'trink', 'nag', 'schleck', 'gaehn'].includes(akt);
+  if (H.helmGlanz) { // Lichtreflex auf dem Visier: steht fest zum Betrachter (schräg vorn), solange er auf dem Glas Platz hat
+    H.kc.updateWorldMatrix(true, false); _f.set(0, 0, 1).transformDirection(H.kc.matrixWorld);
+    H.helmGlanz.rotation.y = klemme(0.55 - Math.atan2(_f.x, _f.z), -0.85, 0.85) - 0.55;
+  }
   if (H.zipfel || H.quaste) { // Mützenzipfel und Quaste: federn Kopfdrehung, Schritt und Sprung nach, jedes Glied etwas später als das vorige
     const an = (s.ohrW || 0) * 0.9 + Math.sin(s.phase * 2) * 0.16 * s.gang - klemme((s.hochV || 0) * 0.12, -0.5, 0.5) + Math.sin(t * 1.4 + s.ph0) * 0.035;
     s.hochV = zu(s.hochV || 0, (s.hoch - (s.hochAlt || 0)) / Math.max(dt, 0.001), dt, 12); s.hochAlt = s.hoch;
@@ -2294,7 +2299,16 @@ function denke(H, dt) {
     else if (morgen() && s.g < 0.1 && Math.random() < 0.25) { tu(H, 'streck', 2.8); s.sitzZ = 0; }
     else if (spielzeug.some(A => !A.vergraben && !A.platz) && Math.random() < 0.45) { const da = spielzeug.filter(A => !A.vergraben && !A.platz), T = da[Math.floor(Math.random() * da.length)]; los(H, T.x, 0, 1.2); s.spiel = T; }
     else if (ziel && treffPause <= 0 && Math.random() < 0.3) los(H, klemme(ziel.s.x + (s.x < ziel.s.x ? -1.9 : 1.9), -rand, rand), ziel.s.g);
-    else if (Math.random() < 0.7) los(H, (Math.random() - 0.5) * (welt.breite - 2.4), welt.frei ? Math.random() * welt.hoehe : 0);
+    else if (Math.random() < 0.7) {
+      // Näpfe, Spielzeug und Maus ziehen die Hunde immer wieder auf denselben Bildschirm: jedes zweite freie Ziel liegt deshalb bewusst auf dem Bildschirm mit den wenigsten Hunden
+      let zx = (Math.random() - 0.5) * (welt.breite - 2.4);
+      if (e.flaechen && e.flaechen.length > 1 && Math.random() < 0.5) {
+        const wx = px => (px - innerWidth / 2) / e.groesse, auf = (k, x) => x >= wx(k.x0) && x <= wx(k.x1);
+        const andere = e.flaechen.filter(k => !auf(k, s.x)).map(k => [hunde.filter(A => auf(k, A.s.x)).length + Math.random() * 0.5, k]).sort((a, b) => a[0] - b[0]);
+        if (andere.length) { const k = andere[0][1], a = wx(k.x0) + 1.2, b = wx(k.x1) - 1.2; if (b > a) zx = klemme(a + Math.random() * (b - a), -rand, rand); }
+      }
+      los(H, zx, welt.frei ? Math.random() * welt.hoehe : 0);
+    }
     else pause(H);
   }
   if (ruht) s.guckt = false; // wer schläft, buddelt, frisst oder trinkt, dreht sich nicht zum Mauszeiger
@@ -3013,6 +3027,7 @@ function gastTiefe(H, k) {
 }
 function gastTakt(dt) {
   const g = gastSpiel; if (!g) return;
+  if (hunde.includes(g.H) && !g.H.c.gast) { tuerWeg(g.tuer); setzeDeck(g.H, 1); g.H.root.scale.setScalar(g.H.gr); gastSpiel = null; return; } // adoptiert: bleibt da
   if (!hunde.includes(g.H)) { const neu = hunde.find(A => A.c.gast); if (neu) g.H = neu; else { tuerWeg(g.tuer); gastSpiel = null; return; } }
   const H = g.H, s = H.s, T = g.tuer;
   g.t += dt;
@@ -3197,6 +3212,7 @@ if (SYMBOL) {
       }
       if (was.art === 'blasen') return seifenblasen(H);
       if (was.art === 'jagen') return beginneJagd();
+      if (was.art === 'adoptiert') { if (H) { for (let i = 0; i < 4; i++) setTimeout(() => wolke(H, '♥', 'herz'), i * 240); H.s.wedelZ = 2; H.s.wedelT = 6; H.s.kullerZ = 1; H.s.guckt = true; } return; }
       if (was.art === 'termin') { if (termine.length < 8) termine.push(String(was.text || '')); return; }
       if (H) trick(H, was.art);
     });
@@ -3206,7 +3222,7 @@ if (SYMBOL) {
       ev.preventDefault();
       const T = trefferDing(ev.clientX, ev.clientY), H = treffer(ev.clientX, ev.clientY);
       if (T && T.id && (T.fuell != null || T.art === 'huette') && api.napfMenue) api.napfMenue(T.id, T.fuell || 0); // Napf und Hütte: Auffüllen, Zuweisen, Wegstellen
-      else if (T) api.raeumeWeg(T.art); else if (H && !H.c.gast) api.menue(H.c.id);
+      else if (T) api.raeumeWeg(T.art); else if (H) api.menue(H.c.id);
     });
     if (e.probe === 'bell') { hunde.forEach(H => { H.s.timer = 9; }); setTimeout(() => { hunde.forEach(belle); const H = hunde.find(A => A.bellA); let z = 0; const iv = setInterval(() => { if (!H || ++z > 40) return clearInterval(iv); console.log('PRUEF bell t=' + (H.bellA ? H.bellA.currentTime.toFixed(2) : '-') + ' ton=' + (H.bellA && H.bellH ? (H.bellH[Math.floor(H.bellA.currentTime * 50)] || 0) : '-') + ' maul=' + H.maul.scale.y.toFixed(3) + (H.maul.visible ? ' auf' : ' zu')); }, 60); }, 2500); }
     if (e.probe === 'sabber') hunde.forEach(H => { H.s.timer = 9; H.s.sabber = 9; H.s.sitzZ = 1; H.s.tropf = 2.2; });
