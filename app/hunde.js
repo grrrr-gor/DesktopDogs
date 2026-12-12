@@ -1192,7 +1192,7 @@ function bewege(H, dt, t, nr) {
   H.maul.visible = auf > 0.05; H.maul.scale.y = 0.02 + 0.06 * auf;
   const schHuell = akt === 'schuettel' ? Math.sin(Math.PI * klemme(1 - s.aktT / (s.aktD || 1), 0, 1)) : 0; // schwillt an, klingt aus
   const schuettel = schHuell * Math.sin(t * 24), schV = schHuell * Math.cos(t * 24) * 24 * 0.55;
-  H.kopf.rotation.set(s.kp + Math.sin(s.phase * 2) * 0.03 * s.gang - 0.16 * auf + Math.sin(t * 12.6 + s.ph0) * 0.1 * s.musik * klemme(0.4 + desk.ton * 3, 0, 1), klemme(s.ky, -1.35, 1.35), s.kr + schuettel * 0.55 + s.tr[3] * s.trag * 0.7 - s.rueckSeite * 0.9 * s.rueck);
+  H.kopf.rotation.set(s.kp + Math.sin(s.phase * 2) * 0.03 * s.gang - 0.16 * auf + bassNick() * 0.14 * s.musik, klemme(s.ky, -1.35, 1.35), s.kr + schuettel * 0.55 + s.tr[3] * s.trag * 0.7 - s.rueckSeite * 0.9 * s.rueck);
   // Augen: Pupillen wandern mit, Blinzeln
   s.blinz -= dt;
   s.kuller = zu(s.kuller, q > 0.3 ? 0 : (s.kullerZ || (s.wedel > 1.3 && s.freude > 0.6) || s.kraul > 0 || s.treff > 0 || s.griff || akt === 'schau' || akt === 'schiel') ? 1 : 0, dt, 6);
@@ -1217,7 +1217,7 @@ function bewege(H, dt, t, nr) {
     H.glanz[i].visible = ku > 0.05;
   }
   // Freude: Rute, Zunge, Ohren
-  s.musik = zu(s.musik, H.c.musik !== false && desk.ton > 0.03 && q < 0.3 && !s.griff ? 1 : 0, dt, 1.5);
+  s.musik = zu(s.musik, H.c.musik !== false && bassDa() && q < 0.3 && !s.griff ? 1 : 0, dt, 1.5);
   s.freude = zu(s.freude, q > 0.3 ? 0 : (s.guckt || s.treff > 0 || s.kraul > 0 || s.musik > 0.5) ? 1 : 0.25, dt, 3);
   // Wedeln: mal gemächlich, mal aufgeregt schnell – das Tempo wechselt alle paar Sekunden weich
   s.wedelT -= dt;
@@ -1349,7 +1349,7 @@ function bewege(H, dt, t, nr) {
   } else if (s.spur) for (const m of s.spur) { m.da = false; m.auf = false; }
   // Pfotenabdrücke: immer wenn eine Pfote wieder auf dem Glas landet
   // Spucke: beim Ablecken läuft sie in Rinnsalen die Scheibe herunter
-  if (s.scheibe > 0.9 && s.akt === 'schleck') {
+  if (s.scheibe > 0.9 && s.akt === 'schleck' && e.probe !== 'film') {
     s.spuckT = (s.spuckT ?? 0.5) - dt;
     if (s.spuckT <= 0 && (s.zungeRaus || 0) > 0.9) { // nur wenn die Zunge gerade an der Scheibe ist
       s.spuckT = 1.8 + Math.random() * 1.6;
@@ -1417,7 +1417,9 @@ function pause(H) {
   // wie oft der Hund von sich aus bellt, ist je Hund einstellbar (0 = nie, 1 = wie bisher, 3 = sehr oft)
   const lust = H.c.bellLust ?? 1;
   if (lust > 1 && Math.random() < 0.13 * (lust - 1)) { belle(H); return; }
-  const wurf = Math.random();
+  let wurf = Math.random();
+  // im Werbefilm weder sabbern noch pinkeln
+  if (e.probe === 'film' && ((wurf >= 0.09 && wurf < 0.18) || (wurf >= 0.61 && wurf < 0.67))) wurf = 0.3;
   if (wurf < 0.09) { if (Math.random() < lust) belle(H); }
   else if (wurf < 0.18) { s.sabber = 3.5 + Math.random() * 2.5; s.tropf = 0.8; s.sitzZ = 1; s.timer = Math.max(s.timer, s.sabber); }
   else if (wurf < 0.27) { tu(H, 'kratz', 2.8); s.sitzZ = 1; }
@@ -1919,6 +1921,7 @@ function denke(H, dt) {
   // Bellen (stumm, ohne Schrift): das Maul klappt zwei-, dreimal auf
   if (s.bell > 0) s.bell -= dt;
   // Sabbern: Zunge raus, Tropfen fallen vom Maul
+  if (e.probe === 'film') s.sabber = 0;
   if (s.sabber > 0) {
     s.sabber -= dt; s.tropf -= dt;
     if (s.tropf <= 0 && s.schlaf < 0.3) { s.tropf = 0.7 + Math.random() * 0.5; tropfen(H); }
@@ -2622,7 +2625,19 @@ const nacht = () => { const h = new Date().getHours(); return h >= 22 || h < 6; 
 const kanteHoehe = (k, s) => ((innerHeight - k.y) / e.groesse - s.grund) / (Math.cos(NEIGUNG) + 0.4 * Math.sin(NEIGUNG));
 const kanteX = px => (px - innerWidth / 2) / e.groesse;
 const kanteVon = s => desk.kanten.find(k => k.id === s.kante) || desk.kanten.find(k => k.fenster === s.kanteF && kanteX(k.x0) < s.x && kanteX(k.x1) > s.x);
+// Mitnicken: nur auf Bassschläge. Ein Schlag ist ein Ausschlag der tiefen Töne deutlich über ihrem laufenden Mittel;
+// ohne Bass (Stille, Sprache, leise Systemklänge) nickt niemand.
+function bassSchlag(b) {
+  const nun = performance.now();
+  desk.bassM = desk.bassM == null ? b : desk.bassM + (b - desk.bassM) * 0.06;
+  if (b > 0.002 && b > desk.bassM * 1.3 && nun - (desk.pulsT || -1e9) > 230) { desk.pulsT = nun; desk.pulsZ = (desk.pulsZ || 0) + 1; }
+  if (nun - (desk.pulsT || -1e9) > 2500) desk.pulsZ = 0; // die Reihe ist abgerissen
+}
+const bassNick = () => { const p = (performance.now() - (desk.pulsT || -1e9)) / 300; return p < 1 ? Math.sin(Math.PI * p) : 0; };
+const bassDa = () => (desk.pulsZ || 0) >= 3 && performance.now() - (desk.pulsT || -1e9) < 1500; // erst ab dem dritten Schlag in Folge
+window.__bass = () => ({ z: desk.pulsZ || 0, da: bassDa(), m: +(desk.bassM || 0).toFixed(4) }); // Prüfhilfe
 function uebernimmDesktop(d) {
+  if (d.bass != null) return bassSchlag(d.bass);
   const neu = d.mitteilung && !desk.mitteilung;
   if (desk.fest) delete d.kanten; // Prüfbild mit gedachten Kanten
   Object.assign(desk, d);
@@ -2727,7 +2742,7 @@ if (SYMBOL) {
     uebernimm(await api.einstellungen());
     api.aufEinstellungen(uebernimm);
     api.aufMaus(p => {
-      if (e.probe === 'demo' || e.probe === 'stups' || e.probe === 'jagen') return; // im Demovideo führt der nachgestellte Mauszeiger
+      if (e.probe === 'demo' || e.probe === 'film' || e.probe === 'stups' || e.probe === 'jagen') return; // im Demovideo führt der nachgestellte Mauszeiger
       const war = maus.ruhe;
       maus.ruhe = e.probe === 'schlaf' ? 999 : e.probe ? 0 : p.ruhe || 0;
       if (war > 120 && maus.ruhe < 2) setTimeout(() => { rufe(); hunde.forEach(H => wolke(H, '♥', 'herz')); }, 900);
@@ -2844,6 +2859,59 @@ if (SYMBOL) {
     if (e.probe === 'wurf') setTimeout(() => hunde.forEach((H, i) => { H.s.laeuft = false; H.s.hoch = 0.4; H.s.fall = -5; H.s.wurfX = i ? -4 : 4; }), 8450);
     if (e.probe === 'napf') setTimeout(() => { ['napf', 'wasser'].forEach((art, i) => { const H = hunde[i], T = spielzeug.find(D => D.art === art && (!D.hund || !H || D.hund === H.c.id)); if (T && H) { los(H, T.x, 0, 1.4); H.s.spiel = T; } }); const N = spielzeug.filter(D => D.art === 'napf')[1]; if (N) { N.fuell = 0.5; napfInfoFest = N; } setInterval(() => hunde.forEach(H => { if (H.s.akt === 'friss' || H.s.akt === 'trink') H.s.aktT = 3; }), 300); }, 3200);
     if (['kratz', 'schau', 'schiel', 'dreh', 'schuettel', 'gaehn', 'nag', 'friss', 'trink', 'pinkel', 'streck', 'scheibe', 'schleck'].includes(e.probe)) setTimeout(() => hunde.forEach(H => { tu(H, e.probe, 9); H.s.aktD = 3; if (e.probe === 'streck') { H.s.aktD = 6.6; H.s.aktT = 3.7; } if (e.probe === 'kratz' || e.probe === 'nag') H.s.sitzZ = 1; }), 1200);
+    if (e.probe === 'film' && e.film) {
+      // Werbevideo im Hochformat: Hintergrundbild hinter der Bühne, fester Ablauf je Szene
+      const hg = document.createElement('div');
+      hg.style.cssText = 'position:fixed;left:0;top:0;right:0;bottom:0;z-index:-3;background:#ead9c0 center/cover no-repeat';
+      if (e.film.bild) hg.style.backgroundImage = 'url(' + e.film.bild + ')';
+      document.body.append(hg);
+      const warte = ms => new Promise(f => setTimeout(f, ms));
+      const ding = art => spielzeug.find(T => T.art === art);
+      const stell = (H, x) => { H.s.x = H.s.zx = x; H.s.laeuft = false; H.s.timer = 1.5; };
+      const wach = H => { H.s.timer = Math.max(H.s.timer, 1); };
+      maus.wx = 0; maus.wy = 9; maus.ruhe = 0;
+      (async () => {
+        const [a, b, c] = hunde, nr = e.film.nr;
+        hunde.forEach((H, i) => stell(H, (i - (hunde.length - 1) / 2) * 1.7));
+        await warte(2200);
+        document.title = 'film-start';
+        if (nr === 1) { // Tricks
+          await warte(900); trick(a, 'sitz'); await warte(1300); trick(b, 'maenn'); await warte(3400); trick(a, 'pfote'); await warte(2600); trick(b, 'platz'); await warte(1500); trick(a, 'maenn');
+        } else if (nr === 2) { // Fressen und Trinken am eigenen Napf
+          await warte(700);
+          for (const H of [a, b]) { const T = spielzeug.find(D => D.hund === H.c.id); if (T) { los(H, T.x, 0, 1.3); H.s.spiel = T; } }
+          setInterval(() => hunde.forEach(H => { if ((H.s.akt === 'friss' || H.s.akt === 'trink') && H.s.aktT < 1) H.s.aktT = 2.5; }), 300);
+        } else if (nr === 3 || nr === 11) { // Flug: Jetpack im Astronautenanzug bzw. Flügel
+          await warte(900);
+          hunde.forEach((H, i) => setTimeout(() => { if (fliege(H) && H.s.flug) { H.s.flug.dauer = 30; if (H.jet) H.s.flug.h = i ? 2.4 : 4.6; } }, i * 1300));
+          if (nr === 3) setInterval(() => hunde.forEach((H, i) => { if (H.s.flug && Math.random() < 0.35) H.s.flug.h = 1.6 + Math.random() * 4.2; }), 2600);
+        } else if (nr === 4) { // Ball werfen und holen
+          const T = ding('ball');
+          const wirf = r => { if (!T) return; T.getragen = null; hunde.forEach(A => { if (A.s.traegt === T) A.s.traegt = null; }); T.griff = false; T.x = -r * 1.6; T.hoch = 1.2; T.vx = r * 2.6; T.vy = 3.2; schickeHolen(T); };
+          await warte(800); wirf(1); await warte(4300); wirf(-1); await warte(4300); wirf(1);
+        } else if (nr === 5) { // Seifenblasen
+          await warte(600); seifenblasen(a); await warte(3200); seifenblasen(b); await warte(3500); seifenblasen(a);
+        } else if (nr === 6) { // Nickerchen in der Hütte, der Welpe tollt davor
+          const T = ding('huette'); if (T) T.x = 0.9;
+          stell(a, 0.9); stell(b, -1.2);
+          await warte(600); tu(a, 'gaehn', 2.2); tu(b, 'schau', 2); await warte(2400); nickerchen(a); await warte(1500); tu(b, 'dreh', 2.4); await warte(3000); tu(b, 'gaehn', 2.2); await warte(2400); trick(b, 'platz');
+        } else if (nr === 7) { // Tracht
+          await warte(700); trick(a, 'maenn'); await warte(1200); b.s.laeuft = false; b.s.timer = 4; belle(b); await warte(2800); tu(b, 'dreh', 2.4); await warte(2600); trick(a, 'sitz'); trick(b, 'pfote');
+        } else if (nr === 8) { // Zerrseil
+          const T = ding('seil'); if (T) { T.x = 0; T.hoch = 0; }
+          stell(a, -1.1); stell(b, 1.1);
+          await warte(900); beginneZerren(a, true); await warte(7000); beginneZerren(b, true);
+        } else if (nr === 9) { // Welpen und Leckerli
+          await warte(800);
+          for (const x of [0.9, -1.1, 0.2]) { maus.wx = x; maus.wy = 3.2; wirfLeckerli(); await warte(3300); }
+          hunde.forEach(H => { H.s.timer = 6; H.s.guckt = true; H.s.kullerZ = 1; });
+        } else if (nr === 10) { // Mode
+          await warte(700); tu(a, 'dreh', 2.4); await warte(1500); tu(b, 'schau', 2.2); await warte(2200); los(a, 1.2, 0, 1.2); los(b, -1.2, 0, 1.2); await warte(2600); trick(a, 'sitz'); tu(b, 'dreh', 2.4); await warte(3000); trick(b, 'maenn');
+        } else if (nr === 12) { // Kraulen im Winter
+          await warte(900); streichle(a); a.s.kraulD = 5; await warte(2600); b.s.laeuft = false; b.s.timer = 4; belle(b); await warte(1800); streichle(b); b.s.kraulD = 5; await warte(2800); trick(a, 'pfote'); tu(b, 'schuettel', 1.4);
+        }
+      })();
+    }
     if (e.probe === 'demo') {
       // Fester Ablauf fürs Demovideo: Hintergrund, Taskleiste und ein nachgestellter Mauszeiger
       document.body.style.background = 'linear-gradient(#4f86d1, #9cc3ee 72%, #c5dbf3)';

@@ -35,15 +35,17 @@ const VORGABE = { weg: 'leiste', groesse: 75, autostart: false, stupsen: false, 
 function schalter(name) { return (process.argv.find(a => a.startsWith('--' + name + '=')) || '').slice(name.length + 3); }
 const schalterAlt = name => (process.argv.find(a => a.startsWith('--' + name + '=')) || '').slice(name.length + 3);
 const demoZiel = schalter('demo');
-const fotoZiel = schalter('foto') || demoZiel, pruefWeg = schalter('weg'), probe = demoZiel ? 'demo' : schalter('probe'), pruefGroesse = Number(schalter('groesse')) || 0;
+const filmZiel = schalter('film'), filmNr = Math.max(1, Math.min(12, Number(schalter('szene')) || 1)), filmBild = schalter('bild'), filmDauer = Number(schalter('dauer')) || 12;
+const fotoZiel = schalter('foto') || demoZiel || filmZiel, pruefWeg = schalter('weg'), probe = demoZiel ? 'demo' : filmZiel ? 'film' : schalter('probe'), pruefGroesse = Number(schalter('groesse')) || 0;
 
 let fenster = null, tray = null, einrichtFenster = null, e = { ...VORGABE }, hochgehoben = false, wahl = '';
 const datei = () => path.join(app.getPath('userData'), 'einstellungen.json');
 
 let erstStart = false;
-function lade() {
+function lade(vorgabe) {
   let roh = {};
-  try { roh = JSON.parse(fs.readFileSync(datei(), 'utf8')); } catch { erstStart = true; /* erster Start */ }
+  if (vorgabe) roh = vorgabe; // aus einem Speicherplatz
+  else try { roh = JSON.parse(fs.readFileSync(datei(), 'utf8')); } catch { erstStart = true; /* erster Start */ }
   e = { ...VORGABE, ...roh };
   if (!Array.isArray(e.hunde) || !e.hunde.length) e.hunde = [neuerHund('Mops Beige'), neuerHund('Bulldogge Schecke')].map(h => ({ ...h, welpe: 1, waechst: true })); // neue Hunde kommen als Welpen
   e.hunde = e.hunde.slice(0, HOECHSTENS).map(saeubere);
@@ -60,6 +62,12 @@ function lade() {
   if (pruefGroesse) e.groesse = pruefGroesse;
   if (probe === 'alle') e.hunde = Object.keys(VORLAGEN).map((v, i) => ({ ...neuerHund(v), name: ['Mopsi', '', '', 'Bella'][i] || '', ...(i === 1 ? { ohren: 'links', rute: 'knick' } : i === 2 ? { ohren: 'halb' } : {}), ...[{ schleife: 'kopf', pulli: 'jacke', pulliFarbe: '#3f6fb5', schild: 'herz', po: 'x' }, { schleife: 'ohr', schild: 'stern' }, { pulli: 'weihnacht', schild: 'rund' }, { pulli: 'jaeger', pulliFarbe: '#4a6b3a', schild: 'eckig' }, { schleife: 'hals', schleifeFarbe: '#3f6fb5' }, { schleife: 'kopf', schleifeFarbe: '#e03030', pulli: 'weihnacht' }][i % 6], ...[{ hut: 'zylinder', brille: 'rund' }, { pulli: 'ringel', pulliFarbe: '#d6336c', hut: 'kappe', hutFarbe: '#d6336c' }, { hut: 'cowboy', hutFarbe: '#8a5a33', brille: 'sonne' }, { hut: 'krone', hutFarbe: '#f0c030' }, { pulli: 'biene', pulliFarbe: '#f5c518', hut: 'party', hutFarbe: '#7b4fd6' }, { pulli: 'karo', pulliFarbe: '#c0392b' }][i % 6] }));
   if (probe === 'alle' || probe === 'spiel' || probe === 'zerr' || probe === 'seil' || probe === 'napf' || probe === 'vergrab' || probe === 'hol' || probe === 'loch') e.spielzeug = SPIELZEUG;
+  if (probe === 'film') {
+    const S = FILM[filmNr - 1];
+    e.weg = 'leiste'; e.groesse = 130; e.spielzeug = S.zeug; e.saison = !!S.winter; e.naepfe = []; e.dingOrt = {};
+    e.hunde = S.hunde.map(([v, o]) => ({ ...neuerHund(v), ...o }));
+    if (filmNr === 2) e.naepfe = [{ id: 'f1', art: 'napf', x: -0.2, hund: e.hunde[0].id, farbe: '#3aa26b' }, { id: 'f2', art: 'wasser', x: 0.22, hund: e.hunde[1].id, farbe: '' }];
+  }
   if (probe === 'demo') {
     e.weg = 'leiste'; e.groesse = 110; e.spielzeug = ['ball', 'knochen', 'napf', 'wasser'];
     e.hunde = [{ ...neuerHund('Mops Beige'), name: 'Mopsi' }, { ...neuerHund('Bulldogge Schecke'), name: 'Bella' }, { ...neuerHund('Dackel Rotbraun'), name: 'Waldi' }, { ...neuerHund('Corgi'), name: 'Keks' }];
@@ -116,7 +124,27 @@ function speichere() {
 
 // Fensterlage: unten auf der Taskleiste (schmaler Streifen) oder über der ganzen Arbeitsfläche.
 // Ein Fenster über alle Bildschirme hinweg; jeder Bildschirm bringt seine eigene Bodenlinie (Oberkante der Taskleiste) mit.
+// Werbevideos im Hochformat (--film): je Szene eigene Hunde, Kleidung und Spielzeug; den Ablauf spielt die Bühne
+const FILM = [
+  { hunde: [['Mops Beige', { name: 'Mopsi' }], ['Corgi', { name: 'Keks', schleife: 'hals' }]], zeug: [] },
+  { hunde: [['Labrador Gold', { name: 'Balu', schild: 'herz' }], ['Dackel Rotbraun', { name: 'Waldi' }]], zeug: ['napf', 'wasser'] },
+  { hunde: [['Husky', { tragenFarbe: '#3f6fb5' }], ['Mops Beige', { tragenFarbe: '#d2483a' }]].map(([v, o]) => [v, { ...o, tragen: 'jetpack', hut: 'astronaut', hutFarbe: '#e9edf2', pulli: 'astronaut', pulliFarbe: '#eef1f4' }]), zeug: [] },
+  { hunde: [['Golden Retriever', { name: 'Sunny' }], ['Beagle', {}]], zeug: ['ball'] },
+  { hunde: [['Pudel Weiß', { schleife: 'kopf' }], ['Shiba', {}]], zeug: [] },
+  { hunde: [['Golden Retriever', {}], ['Mops Beige', { welpe: 1 }]], zeug: ['huette'] },
+  { hunde: [['Dackel Rotbraun', {}], ['Schäferhund', {}]].map(([v, o]) => [v, { ...o, hut: 'tracht', hutFarbe: '#3d5a35', pulli: 'tracht', pulliFarbe: '#7a5230' }]), zeug: [] },
+  { hunde: [['Bulldogge Schecke', {}], ['Border Collie', {}]], zeug: ['seil'] },
+  { hunde: [['Mops Beige', { welpe: 1 }], ['Labrador Gold', { welpe: 1 }], ['Husky', { welpe: 1 }]], zeug: ['teddy'] },
+  { hunde: [['Pudel Weiß', { pulli: 'smoking', pulliFarbe: '#22222a', hut: 'zylinder' }], ['Mops Beige', { pulli: 'hawaii', hut: 'stroh' }]], zeug: [] },
+  { hunde: [['Mops Beige', { tragen: 'fluegel', tragenFarbe: '#ffffff' }], ['Pudel Weiß', { tragen: 'schmetter', tragenFarbe: '#b05fd6' }]], zeug: [] },
+  { hunde: [['Husky', { pulli: 'weihnacht' }], ['Corgi', { pulli: 'ringel' }]], zeug: ['knochen'], winter: true },
+];
+let filmDaten = null;
 function rahmen() {
+  if (probe === 'film') { // schmales hohes Fenster: 9:16, die Hunde stehen auf der Tischplatte des Hintergrundbilds
+    const wa = screen.getPrimaryDisplay().workArea, h = Math.min(1080, wa.height), b = Math.round(h * 9 / 16);
+    return { x: wa.x + Math.round((wa.width - b) / 2), y: wa.y + wa.height - h, width: b, height: h, mitte: b / 2, flaechen: [{ x0: 0, x1: b, boden: Math.round(h * 0.172), hoehe: h }] };
+  }
   if (probe === 'demo') { // festes kleines Fenster fürs Demovideo
     const wa = screen.getPrimaryDisplay().workArea, b = 1280, h = 480;
     return { x: wa.x + Math.round((wa.width - b) / 2), y: wa.y + wa.height - h, width: b, height: h, mitte: b / 2, flaechen: [{ x0: 0, x1: b, boden: 44, hoehe: h }] };
@@ -138,7 +166,7 @@ function rahmen() {
   };
 }
 const nurLage = ({ x, y, width, height }) => ({ x, y, width, height });
-const fuerBuehne = () => { const r = rahmen(); ordneNaepfe(); return { naepfe: e.naepfe, weg: e.weg, groesse: e.groesse, hunde: e.hunde, spielzeug: e.spielzeug, dingOrt: e.dingOrt || {}, stupsen: !!e.stupsen, stunde: e.stunde !== false, saison: e.saison !== false, wuensche: e.wuensche !== false, spuren: e.spuren !== false, updates: e.updates !== false, laut: fotoZiel ? (probe === 'bell' ? 0.01 : 0) : Math.max(0, Math.min(1, Number(e.laut ?? 0.4) || 0)), flaechen: r.flaechen, mitte: r.mitte, probe, mausLust: e.mausLust, tagesform: e.tagesform !== false, pauseMin: e.pauseMin, erinnerungen: e.erinnerungen, en: englisch() }; };
+const fuerBuehne = () => { const r = rahmen(); ordneNaepfe(); if (probe === 'film' && !filmDaten) filmDaten = { nr: filmNr, bild: filmBild && fs.existsSync(filmBild) ? 'data:image/jpeg;base64,' + fs.readFileSync(filmBild).toString('base64') : '' }; return { film: filmDaten, naepfe: e.naepfe, weg: e.weg, groesse: e.groesse, hunde: e.hunde, spielzeug: e.spielzeug, dingOrt: e.dingOrt || {}, stupsen: !!e.stupsen, stunde: e.stunde !== false, saison: e.saison !== false, wuensche: e.wuensche !== false, spuren: e.spuren !== false, updates: e.updates !== false, laut: fotoZiel ? (probe === 'bell' ? 0.01 : 0) : Math.max(0, Math.min(1, Number(e.laut ?? 0.4) || 0)), flaechen: r.flaechen, mitte: r.mitte, probe, mausLust: e.mausLust, tagesform: e.tagesform !== false, pauseMin: e.pauseMin, erinnerungen: e.erinnerungen, en: englisch() }; };
 
 // Setzt die Fensterlage nur, wenn sie sich wirklich geändert hat: wiederholtes Setzen derselben Lage kann das Fenster bei
 // mehreren Bildschirmen mit verschiedener Skalierung um einige Bildpunkte verschieben – dann stünden alle Hunde höher.
@@ -309,6 +337,7 @@ function starteHelfer() {
   } catch { helfer = null; }
 }
 function liesHelfer(zeile) {
+  if (fenster && /^b=[0-9.]+$/.test(zeile)) return void fenster.webContents.send('desktop', { bass: +zeile.slice(2) || 0 }); // Stärke der tiefen Töne, rund 25-mal je Sekunde
   if (!fenster || !/^(p=[^|]*\|)?v=/.test(zeile)) return;
   const teile = Object.fromEntries(zeile.split('|').map(a => { const i = a.indexOf('='); return [a.slice(0, i), a.slice(i + 1)]; }));
   // Vollbild (Film, Spiel): Hunde verstecken, danach wieder zeigen
@@ -408,6 +437,7 @@ function start() {
     if (probe.startsWith('einrichten')) { oeffneEinrichten(); { const wa = screen.getPrimaryDisplay().workArea; einrichtFenster.setPosition(wa.x + 30, wa.y + 30); einrichtFenster.webContents.setBackgroundThrottling(false); einrichtFenster.setIgnoreMouseEvents(true); einrichtFenster.setFocusable(false); einrichtFenster.blur(); } const reiter = probe.split(':')[1]; if (reiter) einrichtFenster.webContents.once('did-finish-load', () => setTimeout(() => einrichtFenster.webContents.executeJavaScript('document.querySelector(\'[data-tab="' + reiter + '"]\').click();' + (probe.split(':')[2] ? 'for (const el of document.querySelectorAll("*")) el.scrollTop = 1e5;' : '')), 1500)); }
     if (probe === 'napfmenue') setTimeout(() => { e.spielzeug = [...new Set([...e.spielzeug, 'napf'])]; ordneNaepfe(); e.naepfe[0].hund = e.hunde[0].id; e.naepfe[0].farbe = '#7a4fb5'; oeffneNapfMenue(e.naepfe[0].id, 0.5); }, 3000);
     if (probe === 'trick') setTimeout(() => { launen = { [e.hunde[0].id]: { hunger: 0.8, durst: 0.3, lust: 1, muede: 0.55 } }; oeffneTricks(e.hunde[0].id); }, 3000);
+    if (filmZiel) return void fenster.webContents.once('did-finish-load', nimmFilm);
     if (demoZiel) return void fenster.webContents.once('did-finish-load', nimmAuf);
     setTimeout(async () => {
       // Prüffoto: nur der Bereich um die Mitte des Hauptbildschirms, dort stehen die Hunde
@@ -418,6 +448,30 @@ function start() {
       app.quit();
     }, probe === 'schlaf' ? 7000 : probe === 'desktop' ? 15000 : 9000);
   }
+}
+
+// Werbevideo: wartet auf „film-start“ der Bühne, nimmt dann filmDauer Sekunden auf und rechnet auf 1080×1920 um
+async function nimmFilm() {
+  const ordner = filmZiel + '.bilder';
+  fs.rmSync(ordner, { recursive: true, force: true }); fs.mkdirSync(ordner, { recursive: true });
+  const w0 = Date.now();
+  while (fenster && fenster.getTitle() !== 'film-start' && Date.now() - w0 < 15000) await new Promise(f => setTimeout(f, 50));
+  let n = 0; const t0 = Date.now();
+  while (fenster && Date.now() - t0 < filmDauer * 1000) {
+    const start = Date.now();
+    const bild = await fenster.webContents.capturePage();
+    fs.writeFileSync(path.join(ordner, 'b' + String(n++).padStart(5, '0') + '.jpg'), bild.toJPEG(95));
+    const rest = 33 - (Date.now() - start);
+    if (rest > 0) await new Promise(f => setTimeout(f, rest));
+  }
+  const fps = (n / ((Date.now() - t0) / 1000)).toFixed(2);
+  console.log('FILM ' + n + ' Bilder, ' + fps + ' je Sekunde');
+  try {
+    require('node:child_process').execFileSync('ffmpeg', ['-y', '-framerate', fps, '-i', path.join(ordner, 'b%05d.jpg'), '-vf', 'scale=1080:1920:flags=lanczos,fps=30',
+      '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '18', '-movflags', '+faststart', filmZiel], { stdio: 'ignore' });
+    fs.rmSync(ordner, { recursive: true, force: true });
+  } catch (f) { console.error('ffmpeg fehlt oder ist gescheitert – die Einzelbilder liegen in', ordner, f.message); }
+  app.quit();
 }
 
 // Demovideo: Bild für Bild das eigene Fenster aufnehmen, bis die Bühne „demo-fertig“ meldet, dann mit ffmpeg zusammensetzen
@@ -547,6 +601,33 @@ ipcMain.on('aktion', (ev, name) => {
   if (name === 'rufen') rufen();
   if (name === 'zu') einrichtFenster.close();
   if (name === 'beenden') app.quit();
+});
+// Speicherplätze: bis zu fünf Stände der Einstellungen samt Hunden, Spielzeug und Näpfen ablegen und wieder laden.
+// Nicht abgelegt wird, was zum Rechner gehört statt zum Stand: Autostart, Sprache, Aktualisierung, Pause, Erinnerungen.
+const platzDatei = () => path.join(app.getPath('userData'), 'plaetze.json');
+const PLATZ_FELDER = ['hunde', 'spielzeug', 'naepfe', 'dingOrt', 'weg', 'groesse', 'stupsen', 'laut', 'stunde', 'saison', 'wuensche', 'spuren', 'termine', 'mausLust', 'tagesform'];
+function liesPlaetze() {
+  let l = []; try { l = JSON.parse(fs.readFileSync(platzDatei(), 'utf8')); } catch { /* noch keine */ }
+  return Array.from({ length: 5 }, (_, i) => (Array.isArray(l) && l[i] && l[i].daten && Array.isArray(l[i].daten.hunde) ? l[i] : null));
+}
+const platzListe = () => liesPlaetze().map(p => (p ? { name: String(p.name || ''), zeit: Number(p.zeit) || 0, anzahl: p.daten.hunde.length, hunde: p.daten.hunde.map(h => h.name || '').filter(Boolean).slice(0, 5) } : null));
+ipcMain.handle('plaetze', () => platzListe());
+ipcMain.handle('platz', (ev, o) => {
+  if (!vomMenue(ev) || !o || !Number.isInteger(o.nr) || o.nr < 0 || o.nr > 4) return platzListe();
+  const l = liesPlaetze();
+  if (o.was === 'laden') {
+    if (!l[o.nr]) return platzListe();
+    const bleibt = { autostart: e.autostart, sprache: e.sprache, updates: e.updates, pauseMin: e.pauseMin, erinnerungen: e.erinnerungen };
+    lade({ ...JSON.parse(JSON.stringify(l[o.nr].daten)), ...bleibt });
+    ordneNaepfe(); speichere(); legeFenster(); baueMenue();
+    setTimeout(() => { if (einrichtFenster) einrichtFenster.reload(); }, 50); // das Einstellfenster zeigt danach den geladenen Stand
+    return platzListe();
+  }
+  if (o.was === 'ablegen') l[o.nr] = { name: String(o.name || '').slice(0, 40), zeit: Date.now(), daten: JSON.parse(JSON.stringify(Object.fromEntries(PLATZ_FELDER.map(k => [k, e[k]])))) };
+  else if (o.was === 'leeren') l[o.nr] = null;
+  else return platzListe();
+  try { fs.mkdirSync(path.dirname(platzDatei()), { recursive: true }); fs.writeFileSync(platzDatei(), JSON.stringify(l)); } catch { /* dann eben nicht */ }
+  return platzListe();
 });
 // Hunde als Datei sichern und wieder einlesen (ohne Kennung; beim Einlesen kommen sie als zusätzliche Hunde dazu)
 const leseHundeDatei = text => {

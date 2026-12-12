@@ -49,7 +49,7 @@
     'Mauszeiger beachten': 'Notice the pointer', 'gar nicht': 'never', 'ab und zu': 'now and then', 'oft': 'often', 'An Pausen erinnern': 'Break reminder', 'aus': 'off',
     'alle 20 Minuten': 'every 20 minutes', 'alle 30 Minuten': 'every 30 minutes', 'alle 45 Minuten': 'every 45 minutes', 'jede Stunde': 'every hour', 'alle 90 Minuten': 'every 90 minutes',
     'Steht der Mauszeiger eine Weile still, kommt ein Hund hin und bettelt. Für die Pause zählt nur die Zeit, in der am Rechner gearbeitet wird.': 'When the pointer rests for a while, a dog comes over and begs. Only time spent working at the computer counts towards the break.',
-    'Erinnerungen': 'Reminders', '+ Erinnerung': '+ Reminder', 'Zur eingestellten Uhrzeit bellt ein Hund und zeigt den Text in einer Sprechblase, jeden Tag.': 'At the set time a dog barks and shows the text in a speech bubble, every day.',
+    'Speicherplätze': 'Slots', 'Legt die aktuellen Einstellungen samt Hunden, Spielzeug und Näpfen ab und holt sie später wieder.': 'Stores the current settings including dogs, toys and bowls, and brings them back later.', 'Erinnerungen': 'Reminders', '+ Erinnerung': '+ Reminder', 'Zur eingestellten Uhrzeit bellt ein Hund und zeigt den Text in einer Sprechblase, jeden Tag.': 'At the set time a dog barks and shows the text in a speech bubble, every day.',
   };
   if (en) {
     document.documentElement.lang = 'en';
@@ -300,6 +300,23 @@
     b.onchange = () => { dinge = dinge.filter(a => a !== b.dataset.ding); if (b.checked) dinge.push(b.dataset.ding); api.setzeSystem({ spielzeug: dinge }); };
   }
   api.aufSpielzeug(liste => { dinge = [...liste]; for (const b of document.querySelectorAll('[data-ding]')) b.checked = dinge.includes(b.dataset.ding); });
+  { // Speicherplätze: ablegen, laden, leeren
+    const tx = (de, e2) => (en ? e2 : de), feld = $('plaetze');
+    const zeige = liste => {
+      feld.textContent = '';
+      liste.forEach((p, i) => {
+        const z = document.createElement('div'); z.className = 'platz';
+        const l = document.createElement('div'), name = document.createElement('input'), info = document.createElement('small');
+        name.type = 'text'; name.maxLength = 40; name.placeholder = tx('Platz ', 'Slot ') + (i + 1); name.value = p ? p.name : '';
+        info.textContent = p ? p.anzahl + (p.anzahl === 1 ? tx(' Hund', ' dog') : tx(' Hunde', ' dogs')) + (p.hunde.length ? ' (' + p.hunde.join(', ') + ')' : '') + ' · ' + new Date(p.zeit).toLocaleString(en ? 'en-GB' : 'de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : tx('leer', 'empty');
+        l.append(name, info);
+        const knopf = (text, was, aus, rot) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'knopf' + (rot ? ' rot' : ''); b.textContent = text; b.disabled = !!aus; b.onclick = async () => zeige(await api.platz({ nr: i, was, name: name.value.trim() })); return b; };
+        z.append(l, knopf(tx('Ablegen', 'Save'), 'ablegen'), knopf(tx('Laden', 'Load'), 'laden', !p), knopf(tx('Leeren', 'Clear'), 'leeren', !p, true));
+        feld.append(z);
+      });
+    };
+    api.plaetze().then(zeige);
+  }
   $('autostart').checked = !!system.autostart;
   $('autostart').onchange = ev => api.setzeSystem({ autostart: ev.target.checked });
   $('stupsen').checked = !!system.stupsen;

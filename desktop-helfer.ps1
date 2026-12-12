@@ -45,6 +45,27 @@ public static class DH {
   interface IMMDevice { [PreserveSig] int Activate(ref Guid iid, int ctx, IntPtr p, [MarshalAs(UnmanagedType.IUnknown)] out object o); }
   [Guid("C02216F6-8C67-4B5B-9D00-D008E73E0064"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
   interface IAudioMeterInformation { [PreserveSig] int GetPeakValue(out float pegel); }
+  [Guid("1CB9AD4C-DBFA-4C32-B178-C2F568A703B2"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+  interface IAudioClient {
+    [PreserveSig] int Initialize(int teilen, uint flags, long dauer, long periode, IntPtr format, IntPtr sitzung);
+    [PreserveSig] int GetBufferSize(out uint n);
+    [PreserveSig] int GetStreamLatency(out long l);
+    [PreserveSig] int GetCurrentPadding(out uint n);
+    [PreserveSig] int IsFormatSupported(int teilen, IntPtr format, out IntPtr naechstes);
+    [PreserveSig] int GetMixFormat(out IntPtr format);
+    [PreserveSig] int GetDevicePeriod(out long a, out long b);
+    [PreserveSig] int Start();
+    [PreserveSig] int Stop();
+    [PreserveSig] int Reset();
+    [PreserveSig] int SetEventHandle(IntPtr h);
+    [PreserveSig] int GetService(ref Guid iid, [MarshalAs(UnmanagedType.IUnknown)] out object o);
+  }
+  [Guid("C8ADBD64-E71E-48A0-A4DE-185C395CD317"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+  interface IAudioCaptureClient {
+    [PreserveSig] int GetBuffer(out IntPtr daten, out uint rahmen, out uint flags, out ulong ort, out ulong zeit);
+    [PreserveSig] int ReleaseBuffer(uint rahmen);
+    [PreserveSig] int GetNextPacketSize(out uint rahmen);
+  }
 
   static uint eigen; static StringBuilder zeile; static bool mitteilung; static IntPtr vorn;
   static string Klasse(IntPtr h) { var s = new StringBuilder(160); GetClassName(h, s, 160); return s.ToString(); }
@@ -65,6 +86,68 @@ public static class DH {
     if (r.R - r.L < 120 || r.B - r.T < 60) return true;
     zeile.Append(h.ToInt64()).Append(',').Append(r.L).Append(',').Append(r.T).Append(',').Append(r.R - r.L).Append(',').Append(r.B - r.T).Append(',').Append(IsZoomed(h) ? 1 : 0).Append(h == vorn ? ",1" : ",0").Append(';');
     return true;
+  }
+
+  // Bass: hoert die Wiedergabe des Standardgeraets mit (Loopback, nichts wird gespeichert), laesst nur Toene unter
+  // etwa 110 Hz durch und meldet deren Staerke rund 25-mal je Sekunde als Zeile "b=0.0123".
+  static void Bass() {
+    while (true) {
+      try { BassLauf(); } catch { }
+      Thread.Sleep(3000); // Geraet gewechselt oder gerade nicht verfuegbar: gleich noch einmal
+    }
+  }
+  static void BassLauf() {
+    object o = null, co = null; IMMDevice g = null; IntPtr fmt = IntPtr.Zero; IAudioClient ac = null;
+    var en = (IMMDeviceEnumerator)(new MMDeviceEnumerator());
+    try {
+      if (en.GetDefaultAudioEndpoint(0, 1, out g) != 0) return;
+      Guid iid = typeof(IAudioClient).GUID;
+      if (g.Activate(ref iid, 23, IntPtr.Zero, out o) != 0) return;
+      ac = (IAudioClient)o;
+      if (ac.GetMixFormat(out fmt) != 0) return;
+      int kan = Marshal.ReadInt16(fmt, 2), rate = Marshal.ReadInt32(fmt, 4), block = Marshal.ReadInt16(fmt, 12), bits = Marshal.ReadInt16(fmt, 14);
+      if (kan < 1 || rate < 8000 || block < 1 || (bits != 32 && bits != 16)) return;
+      if (ac.Initialize(0, 0x00020000, 2000000, 0, fmt, IntPtr.Zero) != 0) return;
+      Guid cid = typeof(IAudioCaptureClient).GUID;
+      if (ac.GetService(ref cid, out co) != 0) return;
+      var cc = (IAudioCaptureClient)co;
+      if (ac.Start() != 0) return;
+      double a = 1 - Math.Exp(-2 * Math.PI * 110.0 / rate), t1 = 0, t2 = 0, summe = 0; int zahl = 0, still = 0; float spitze = 0;
+      var puffer = new byte[0]; var uhr = System.Diagnostics.Stopwatch.StartNew(); long zuletzt = 0;
+      var kultur = System.Globalization.CultureInfo.InvariantCulture;
+      while (uhr.ElapsedMilliseconds < 120000) { // alle zwei Minuten neu ansetzen: so folgt der Helfer einem gewechselten Standardgeraet
+        uint n; if (cc.GetNextPacketSize(out n) != 0) return;
+        while (n > 0) {
+          IntPtr d; uint rahmen, flags; ulong p1, p2;
+          if (cc.GetBuffer(out d, out rahmen, out flags, out p1, out p2) != 0) return;
+          int bytes = (int)rahmen * block; if (puffer.Length < bytes) puffer = new byte[bytes];
+          if ((flags & 2) == 0) Marshal.Copy(d, puffer, 0, bytes); else Array.Clear(puffer, 0, bytes);
+          cc.ReleaseBuffer(rahmen);
+          for (int i = 0; i < rahmen; i++) {
+            double m = 0; int ab = i * block;
+            for (int k = 0; k < kan; k++) m += bits == 32 ? BitConverter.ToSingle(puffer, ab + k * 4) : BitConverter.ToInt16(puffer, ab + k * 2) / 32768.0;
+            m /= kan; if (double.IsNaN(m) || m > 4 || m < -4) m = 0;
+            t1 += a * (m - t1); t2 += a * (t1 - t2);
+            summe += t2 * t2; zahl++;
+            if (zahl >= rate / 50) { float w = (float)Math.Sqrt(summe / zahl); if (w > spitze) spitze = w; summe = 0; zahl = 0; }
+          }
+          if (cc.GetNextPacketSize(out n) != 0) return;
+        }
+        if (uhr.ElapsedMilliseconds - zuletzt >= 40) {
+          zuletzt = uhr.ElapsedMilliseconds;
+          if (spitze > 0.0005f || still < 3) { Console.Out.WriteLine("b=" + spitze.ToString("0.0000", kultur)); Console.Out.Flush(); }
+          still = spitze > 0.0005f ? 0 : still + 1; spitze = 0;
+        }
+        Thread.Sleep(10);
+      }
+      ac.Stop();
+    } finally {
+      if (fmt != IntPtr.Zero) Marshal.FreeCoTaskMem(fmt);
+      if (co != null) Marshal.ReleaseComObject(co);
+      if (o != null) Marshal.ReleaseComObject(o);
+      if (g != null) Marshal.ReleaseComObject(g);
+      Marshal.ReleaseComObject(en);
+    }
   }
 
   static float Pegel() {
@@ -141,6 +224,7 @@ public static class DH {
   public static void Lauf(uint pid) {
     eigen = pid; SetProcessDPIAware();
     var b = new Thread(Befehle); b.IsBackground = true; b.Start();
+    var bt = new Thread(Bass); bt.IsBackground = true; bt.Start();
     EnumProc f = Jedes; int n = 0; float pegel = 0; string korb = "";
     while (true) {
       zeile = new StringBuilder(2048); mitteilung = false; vorn = GetForegroundWindow();
