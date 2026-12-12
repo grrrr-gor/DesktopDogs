@@ -1,5 +1,6 @@
 // Was sich je Fassung geändert hat – neueste zuerst. Wird im Einstellfenster unter „Was ist neu“ gezeigt.
 window.CHANGELOG = [
+  ['0.5.40', '13.12.2026', ['Der Umhang weht: er hebt sich beim Laufen, Fliegen und Springen und schwingt bei Drehungen zur Seite', 'Schaut ein Hund erwartungsvoll her, trippeln seine Vorderpfoten vor Freude']],
   ['0.5.39', '13.12.2026', ['Blinzeln und Zwinkern laufen langsamer und weicher', 'Augen wie im Programmsymbol: große dunkle Pupille mit schmalem farbigem Irisring', 'Fell mit feiner Körnung, wärmerem Licht und weicherem Plüschsaum; Nase und Zunge glänzen leicht']],
   ['0.5.38', '13.12.2026', ['Neue Kunststücke im Rechtsklick-Menü: Tanzen, Rückwärtssalto, Rute jagen, Strecken, Skateboard fahren, Seilspringen', 'Neues Programmsymbol']],
   ['0.5.37', '13.12.2026', ['Neue Kleidung: Superhelden-Anzug mit Umhang, Hoodie mit Kapuze, Latzhose, Bademantel mit Gürtel', 'Neue Kostüme: Dino mit Zackenkamm, Hai mit Rückenflosse, Skelett']],

@@ -1039,7 +1039,8 @@ function baueHund(c) {
       glatt(sk, geoKugel, dunkel, [0, -0.02, 0], [0.13, 0.008, bl * 0.9]);
       for (const z of [-1, 1]) { glatt(sk, new BoxGeometry(1, 1, 1), achse, [0, 0.045, z * bl * 0.62], [0.22, 0.02, 0.04]); for (const sx of [-1, 1]) glatt(sk, new CylinderGeometry(0.045, 0.045, 0.045, 16), rolle, [sx * 0.125, 0.07, z * bl * 0.62], [1, 1, 1], [0, 0, Math.PI / 2]); }
     } else if (c.tragen === 'umhang') {
-      glatt(tg, new SphereGeometry(1, 36, 18, 0, Math.PI * 2, 0, Math.PI * 0.56), tm, [0, 0.02, -0.07], [H.bw * 1.1, H.bh * 1.1, H.lang * 0.98]);
+      const ug = H.umhang = new Group(); ug.position.set(0, oben * 0.72, H.lang * 0.62); tg.add(ug); // hängt an der Spange und weht von dort aus
+      glatt(ug, new SphereGeometry(1, 36, 18, 0, Math.PI * 2, 0, Math.PI * 0.56), tm, [0, 0.02 - oben * 0.72, -0.07 - H.lang * 0.62], [H.bw * 1.1, H.bh * 1.1, H.lang * 0.98]);
       glatt(tg, geoKugel, new MeshStandardMaterial({ color: 0xf0c030, roughness: 0.35, metalness: 0.5 }), [0, oben * 0.72, H.lang * 0.62], [0.04, 0.04, 0.03]);
     } else if (c.tragen === 'sattel') {
       gurt(0.05);
@@ -1057,7 +1058,8 @@ function baueHund(c) {
     const ring = (z, mat, d, m) => glatt(kg, new TorusGeometry(1, d, 8, 40), mat, [0, 0, z], [H.bw * quer(z) * m, H.bh * quer(z) * m, 1]);
     if (kostuem === 'superheld') {
       if (!c.tragen || c.tragen === 'nichts') { // Umhang, am Hals mit einer goldenen Spange geschlossen
-        glatt(kg, new SphereGeometry(1, 36, 18, 0, Math.PI * 2, 0, Math.PI * 0.5), F(c.pulliBund), [0, 0.03, -0.09], [H.bw * 1.1, H.bh * 1.1, H.lang * 0.98]);
+        const ug = H.umhang = new Group(); ug.position.set(0, oben * 0.72, H.lang * 0.62); kg.add(ug);
+        glatt(ug, new SphereGeometry(1, 36, 18, 0, Math.PI * 2, 0, Math.PI * 0.5), F(c.pulliBund), [0, 0.03 - oben * 0.72, -0.09 - H.lang * 0.62], [H.bw * 1.1, H.bh * 1.1, H.lang * 0.98]);
         glatt(kg, geoKugel, new MeshStandardMaterial({ color: 0xf0c030, roughness: 0.35, metalness: 0.5 }), [0, oben * 0.72, H.lang * 0.62], [0.04, 0.04, 0.03]);
       }
       ring(-H.lang * 0.25, F('#f2c230', 0.5), 0.035, 1.05); // Gürtel
@@ -1449,12 +1451,16 @@ function bewege(H, dt, t, nr) {
     H.kc.updateWorldMatrix(true, false); _f.set(0, 0, 1).transformDirection(H.kc.matrixWorld);
     H.helmGlanz.rotation.y = klemme(0.55 - Math.atan2(_f.x, _f.z), -0.85, 0.85) - 0.55;
   }
-  if (H.zipfel || H.quaste) { // Mützenzipfel und Quaste: federn Kopfdrehung, Schritt und Sprung nach, jedes Glied etwas später als das vorige
+  if (H.zipfel || H.quaste || H.umhang) { // Mützenzipfel und Quaste: federn Kopfdrehung, Schritt und Sprung nach, jedes Glied etwas später als das vorige
     const an = (s.ohrW || 0) * 0.9 + Math.sin(s.phase * 2) * 0.16 * s.gang - klemme((s.hochV || 0) * 0.12, -0.5, 0.5) + Math.sin(t * 1.4 + s.ph0) * 0.035;
     s.hochV = zu(s.hochV || 0, (s.hoch - (s.hochAlt || 0)) / Math.max(dt, 0.001), dt, 12); s.hochAlt = s.hoch;
     if (!(Math.abs(s.zip1) < 9)) s.zip1 = s.zip2 = s.zip3 = 0; feder(s, 'zip1', an, dt, 14); feder(s, 'zip2', s.zip1, dt, 10); feder(s, 'zip3', s.zip2, dt, 8);
     if (H.zipfel) { H.zipfel[0].rotation.z = s.zip1 * 0.3; H.zipfel[1].rotation.z = s.zip2 * 0.5; H.zipfel[2].rotation.z = s.zip3 * 0.7; H.zipfel[0].rotation.x = s.zip2 * 0.25; }
     if (H.quaste) { H.quaste.rotation.z = s.zip2 * 0.5; H.quaste.rotation.x = s.zip3 * 0.6; }
+    if (H.umhang) { // Umhang: hebt sich beim Laufen und im Sprung hinten an, flattert und schwingt bei Drehungen zur Seite
+      s.wehen = zu(s.wehen || 0, s.gang * 0.2 + (s.flug ? 0.3 : 0) + klemme(Math.abs(s.hochV || 0) * 0.06, 0, 0.3), dt, 5);
+      H.umhang.rotation.x = s.wehen * (1 + 0.25 * Math.sin(t * 11 + s.ph0)) + 0.012 * Math.sin(t * 1.9 + s.ph0); H.umhang.rotation.y = -s.zip2 * 0.22; H.umhang.rotation.z = s.zip3 * 0.1;
+    }
   }
   if (H.schalEnden) for (const [i, E] of H.schalEnden.entries()) E.rotation.z = E.userData.rz + Math.sin(s.phase + i) * 0.35 * s.gang + (s.ohrW || 0) * 0.5; // Schalenden schwingen beim Laufen
   const schHuell = akt === 'schuettel' ? Math.sin(Math.PI * klemme(1 - s.aktT / (s.aktD || 1), 0, 1)) : 0; // schwillt an, klingt aus
@@ -1602,6 +1608,9 @@ function bewege(H, dt, t, nr) {
   const wk = s.tr[0] * s.trag * 0.6 + s.jetR; // der ganze Hund pendelt um den Griff oben am Nacken
   H.root.rotation.y = s.yaw; H.root.rotation.z = schHuell * Math.sin(t * 24 - 1.1) * 0.06 + wk + Math.sin(s.phase) * 0.075 * s.gang * (H.welpe || 0); // Welpen tapsen
   H.root.position.x += Math.sin(wk) * 1.3 * H.gr; H.root.position.y += (1 - Math.cos(wk)) * 1.3 * H.gr + hebt;
+  // freudiges Tapsen: schaut der Hund erwartungsvoll her, trippeln die Vorderpfoten abwechselnd
+  s.taps = zu(s.taps || 0, s.guckt && s.freude > 0.8 && !s.laeuft && !akt && s.sitz < 0.1 && s.schlaf < 0.1 && !s.griff && s.hoch === 0 ? 1 : 0, dt, 4);
+  if (s.taps > 0.02) { const w = t * 13 + s.ph0; vl.rotation.x -= Math.max(0, Math.sin(w)) * 0.22 * s.taps; vr.rotation.x -= Math.max(0, -Math.sin(w)) * 0.22 * s.taps; vl.position.y += Math.max(0, Math.sin(w)) * 0.03 * s.taps; vr.position.y += Math.max(0, -Math.sin(w)) * 0.03 * s.taps; }
   // Kunststücke
   H.root.rotation.order = 'YXZ'; H.root.rotation.x = 0;
   if (H.brett) H.brett.visible = akt === 'skate'; if (H.springseil) H.springseil.visible = akt === 'seil';
