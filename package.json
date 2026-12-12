@@ -1,7 +1,7 @@
 {
   "name": "desktopdogs",
   "productName": "DesktopDogs",
-  "version": "0.5.35",
+  "version": "0.5.36",
   "description": "Mops und Französische Bulldogge laufen über den Windows-Desktop",
   "main": "main.js",
   "license": "MIT",

@@ -1411,6 +1411,9 @@ function bewege(H, dt, t, nr) {
   s.zwink = Math.max(0, (s.zwink || 0) - dt);
   if (s.guckt && q < 0.3 && !(s.zwink > 0) && !(s.kraul > 0.25) && Math.random() < dt * 0.14) { s.zwink = 0.55; s.zwinkI = Math.random() < 0.5 ? 0 : 1; }
   s.zwinkL = zu(s.zwinkL ?? 1, s.zwink > 0.2 ? 0.06 : 1, dt, 24);
+  H.kc.updateWorldMatrix(true, false); _f.set(0, 0, 1).transformDirection(H.kc.matrixWorld);
+  const glX = klemme(-Math.atan2(_f.x, _f.z) * 0.035, -0.035, 0.035), glY = klemme(_f.y * 0.05, -0.02, 0.02);
+  s.glBlitz = zu(s.glBlitz || 0, s.lid < 0.4 ? 1 : 0, dt, s.lid < 0.4 ? 30 : 3); // nach dem Blinzeln kurz größer
   for (let i = 0; i < 2; i++) {
     const offen = klemme(i === s.zwinkI ? Math.min(s.lid, s.zwinkL) : s.lid, 0.05, 1.05), au = H.augen[i];
     au.updateWorldMatrix(true, false);
@@ -1421,7 +1424,7 @@ function bewege(H, dt, t, nr) {
     H.blicke[i].position.set(klemme(s.kyZ * 0.05, -0.045, 0.045) * (1 - 0.7 * ku) * (1 - s.schiel) + (i ? -0.05 : 0.05) * s.schiel, klemme(-s.kpZ * 0.06, -0.035, 0.035) * (1 - 0.7 * ku), 0);
     if (H.propeller && i === 0) H.propeller.rotation.y = t * (3 + 14 * Math.min(1, s.gang + s.freude));
     H.pupillen[i].scale.set(0.086 * (1 + 0.42 * ku), 0.108 * (1 + 0.27 * ku), 0.045);
-    { const gk = 0.7 + 0.42 * ku; H.glanz[i].scale.set(gk, gk, 1); } // nur in der Fläche: die Glanzpunkte bleiben vor der Pupille
+    { const gk = (0.7 + 0.42 * ku) * (1 + 0.05 * Math.sin(t * 2.6 + s.ph0 + i) + 0.22 * s.glBlitz + 0.12 * Math.min(1, s.freude)); H.glanz[i].scale.set(gk, gk, 1); H.glanz[i].position.set(glX + 0.004 * Math.sin(t * 1.7 + s.ph0), glY + 0.003 * Math.cos(t * 2.1 + s.ph0), 0); } // nur in der Fläche: die Glanzpunkte bleiben vor der Pupille
   }
   // Freude: Rute, Zunge, Ohren
   s.musik = zu(s.musik, H.c.musik !== false && bassDa() && q < 0.3 && akt !== 'friss' && akt !== 'trink' && !s.griff ? 1 : 0, dt, akt === 'friss' || akt === 'trink' ? 6 : 1.5); // im Schlaf, beim Fressen und Trinken nickt niemand
