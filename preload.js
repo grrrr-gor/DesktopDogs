@@ -1,0 +1,30 @@
+// Schmale Brücke zwischen Hauptprozess, Bühne und Einrichtungsfenster.
+const { contextBridge, ipcRenderer } = require('electron');
+
+contextBridge.exposeInMainWorld('hunde', {
+  einstellungen: () => ipcRenderer.invoke('einstellungen'),
+  vorlagen: () => ipcRenderer.invoke('vorlagen'),
+  aufEinstellungen: cb => ipcRenderer.on('einstellungen', (_e, wert) => cb(wert)),
+  aufMaus: cb => ipcRenderer.on('maus', (_e, punkt) => cb(punkt)),
+  aufRuf: cb => ipcRenderer.on('rufen', () => cb()),
+  aufDesktop: cb => ipcRenderer.on('desktop', (_e, d) => cb(d)),
+  stups: (id, dx) => ipcRenderer.send('stups', { id, dx }),
+  ueberHund: ja => ipcRenderer.send('ueberHund', !!ja),
+  speichereHunde: liste => ipcRenderer.send('hunde', liste),
+  merkeOrt: (art, x) => ipcRenderer.send('dingOrt', { art, x }),
+  hoch: ja => ipcRenderer.send('hoch', !!ja),
+  raeumeWeg: art => ipcRenderer.send('wegraeumen', String(art)),
+  menue: id => ipcRenderer.send('menue', String(id)),
+  system: () => ipcRenderer.invoke('system'),
+  setzeSystem: teil => ipcRenderer.send('system', teil),
+  aktion: name => ipcRenderer.send('aktion', String(name)),
+  aufSpielzeug: cb => ipcRenderer.on('spielzeug', (_e, liste) => cb(liste)),
+  trick: art => ipcRenderer.send('trick', String(art)),
+  aufTrick: cb => ipcRenderer.on('trick', (_e, was) => cb(was)),
+  aufLeckerli: cb => ipcRenderer.on('leckerli', () => cb()),
+  trickHund: () => ipcRenderer.invoke('trickHund'),
+  laune: liste => ipcRenderer.send('laune', liste),
+  exportHunde: id => ipcRenderer.invoke('exportHunde', String(id)),
+  importHunde: () => ipcRenderer.invoke('importHunde'),
+  aufWahl: cb => ipcRenderer.on('wahl', (_e, id) => cb(id)),
+});

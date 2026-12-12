@@ -1,0 +1,18 @@
+{
+  "name": "desktopdogs",
+  "productName": "DesktopDogs",
+  "version": "0.5.19",
+  "description": "Mops und Französische Bulldogge laufen über den Windows-Desktop",
+  "main": "main.js",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "paket": "node werkzeug/paket.mjs",
+    "einzel": "node werkzeug/paket.mjs && electron-builder --win portable --prepackaged out/DesktopDogs-win32-x64 --config werkzeug/einzel.json"
+  },
+  "devDependencies": {
+    "@electron/packager": "^18.3.6",
+    "electron": "^33.2.0"
+  },
+  "author": "Gregor"
+}

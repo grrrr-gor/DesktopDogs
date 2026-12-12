@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; media-src 'self'; img-src 'self' data:">
+<title>DesktopDogs</title>
+<style>
+  /* Seitenleiste links (Hunde, Bereiche), rechts Vorschau, Reiter und Felder */
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; display: flex; font: 13px "Segoe UI", sans-serif; background: rgba(255,255,255,.42); color: #1c2430; user-select: none; }
+  .leiste { width: 186px; flex: none; background: rgba(20,49,59,.55); color: #e6f1f3; display: flex; flex-direction: column; gap: 5px; padding: 14px 10px 12px; -webkit-app-region: drag; }
+  .leiste b { font-size: 15px; padding: 0 8px 8px; }
+  .leiste small { font-size: 10.5px; letter-spacing: .08em; color: #9fc0c7; padding: 8px 8px 1px; text-transform: uppercase; }
+  .leiste button { -webkit-app-region: no-drag; font: inherit; min-height: 36px; padding: 6px 11px; border: 0; border-radius: 9px; background: transparent; color: #e6f1f3; text-align: left; cursor: pointer;
+    display: flex; align-items: center; gap: 8px; }
+  .leiste button:hover { background: rgba(255,255,255,.08); }
+  .leiste button.an { background: #2ec4b6; color: #06221f; font-weight: 700; }
+  .leiste button.neu { border: 1px dashed #4d7a84; color: #9fc0c7; }
+  .leiste button:disabled { opacity: .4; cursor: default; }
+  .leiste button.rand { border: 1px solid #4d7a84; justify-content: center; font-weight: 600; }
+  #reiter { display: flex; flex-direction: column; gap: 5px; }
+  #reiter button i { width: 12px; height: 12px; border-radius: 50%; flex: none; border: 1px solid rgba(255,255,255,.5); }
+  .luft { flex: 1; }
+  .rechts { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .kopf { display: flex; align-items: center; gap: 14px; padding: 12px 10px 12px 18px; background: rgba(226,241,243,.3); border-bottom: 1px solid #d5e4e7; -webkit-app-region: drag; flex: none; }
+  .kopf h1 { margin: 0 0 2px; font-size: 20px; }
+  .kopf span { color: #4a5868; }
+  .kopf div { flex: 1; min-width: 0; }
+  .kopf button { -webkit-app-region: no-drag; align-self: flex-start; width: 32px; height: 30px; border: 0; border-radius: 7px; background: transparent; color: #4a5868; font-size: 15px; cursor: pointer; }
+  .kopf button:hover { background: #d5e4e7; color: #1c2430; }
+  .tabs { display: flex; gap: 18px; padding: 0 18px; border-bottom: 1px solid #e3e8ee; flex: none; }
+  .tabs[hidden] { display: none; }
+  .tabs button { height: 40px; border: 0; border-bottom: 3px solid transparent; background: transparent; color: #4a5868; font: inherit; font-weight: 600; cursor: pointer; padding: 0; }
+  .tabs button.an { border-bottom-color: #0f8f84; color: #0b5d56; font-weight: 700; }
+  .feld { flex: 1; min-height: 0; overflow-y: auto; padding: 14px 18px; display: flex; flex-direction: column; gap: 14px; }
+  .feld[hidden] { display: none; }
+  .feld::-webkit-scrollbar { width: 8px; } .feld::-webkit-scrollbar-thumb { background: #c5d0db; border-radius: 4px; }
+  h2 { margin: 0; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #4a5868; }
+  .zeile { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; }
+  label { display: block; font-size: 12px; color: #4a5868; }
+  input[type=text], select { display: block; width: 100%; margin-top: 4px; height: 34px; padding: 0 8px; font: inherit; color: #1c2430; border: 1px solid #c5d0db; border-radius: 8px; background: #fff; user-select: text; }
+  input[type=text]:focus, select:focus { outline: 2px solid #2ec4b6; outline-offset: -1px; }
+  .regler { display: flex; flex-direction: column; gap: 9px; }
+  .regler label { display: grid; grid-template-columns: 170px 1fr; align-items: center; gap: 12px; font-size: 13px; color: #1c2430; }
+  input[type=range] { width: 100%; margin: 0; accent-color: #0f8f84; }
+  .farben { margin-top: 18px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .farben label { text-align: center; }
+  .farben input { display: block; width: 100%; height: 34px; margin-bottom: 3px; padding: 2px; border: 1px solid #c5d0db; border-radius: 8px; background: #fff; cursor: pointer; }
+  label.schalter { display: flex; align-items: center; justify-content: space-between; font-size: 13px; color: #1c2430; cursor: pointer; }
+  label.schalter input { appearance: none; width: 36px; height: 20px; border-radius: 10px; background: #c5d0db; position: relative; cursor: pointer; margin: 0; transition: background .15s; flex: none; }
+  label.schalter input::after { content: ""; position: absolute; left: 2px; top: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: left .15s; }
+  label.schalter input:checked { background: #0f8f84; }
+  label.schalter input:checked::after { left: 18px; }
+  #zeichnen { display: none; gap: 12px; align-items: center; }
+  #zeichnen.an { display: flex; }
+  #malen { display: flex; gap: 12px; align-items: flex-start; }
+  #malbild { width: 340px; height: 170px; border: 1px solid #c5d0db; border-radius: 9px; background: #f6f1e8; cursor: crosshair; touch-action: none; flex: none; }
+  .malwerk { display: flex; flex-direction: column; gap: 8px; flex: 1; min-width: 0; }
+  .malwerk input[type=color] { display: block; width: 100%; height: 30px; padding: 2px; border: 1px solid #c5d0db; border-radius: 8px; background: #fff; cursor: pointer; }
+  .malwerk button { padding: 7px 4px; white-space: nowrap; }
+  .malwerk button.an { background: #0f8f84; color: #fff; border-color: #0f8f84; }
+  .erinn { display: grid; grid-template-columns: 96px 1fr 34px; gap: 8px; margin-bottom: 6px; }
+  .erinn input, .feld select { font: inherit; padding: 6px 8px; border: 1px solid #c5d0db; border-radius: 8px; background: #fff; color: #1c2430; }
+  .erinn button { padding: 4px 0; }
+  #zeichnen canvas { width: 200px; height: 140px; border: 1px solid #c5d0db; border-radius: 9px; background: #f6f1e8; cursor: crosshair; touch-action: none; flex: none; }
+  p, .klein { margin: 0; font-size: 12px; color: #4a5868; }
+  .wahl { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 3px; border-radius: 9px; background: #eef2f5; }
+  .wahl button { border: 0; border-radius: 7px; padding: 7px 4px; font: inherit; font-weight: 600; color: #4a5868; background: transparent; cursor: pointer; }
+  .wahl button.an { background: #0f8f84; color: #fff; }
+  button.knopf { font: inherit; font-weight: 600; padding: 8px 14px; border-radius: 8px; border: 1px solid #c5d0db; background: #fff; color: #1c2430; cursor: pointer; }
+  button.knopf:hover { background: #eef6f7; }
+  button.knopf.rot { color: #a3271f; border-color: #e0b4b0; }
+  button.knopf:disabled { opacity: .4; cursor: default; }
+  .unten, .reihe { display: flex; gap: 10px; align-items: center; justify-content: space-between; }
+  hr { border: 0; border-top: 1px solid #e3e8ee; margin: 0; width: 100%; }
+</style>
+</head>
+<body>
+<div class="leiste">
+  <b>DesktopDogs</b>
+  <small>Hunde</small>
+  <div id="reiter"></div>
+  <small>Allgemein</small>
+  <button data-tab="spielen">Spielzeug und Futter</button>
+  <button data-tab="system">Desktop und System</button>
+  <div class="luft"></div>
+  <button class="rand" id="rufen">Herbeirufen</button>
+</div>
+<div class="rechts">
+<div class="kopf">
+  <svg id="vorschau" width="74" height="74" viewBox="0 0 64 64" aria-hidden="true">
+    <ellipse cx="32" cy="59" rx="19" ry="3.5" fill="#cfe1e4"/>
+    <ellipse data-f="fell" cx="32" cy="46" rx="15" ry="12"/><ellipse data-f="bauch" cx="32" cy="50" rx="9" ry="7"/>
+    <ellipse data-f="ohr" cx="15" cy="17" rx="6" ry="9" transform="rotate(-25 15 17)"/><ellipse data-f="ohr" cx="49" cy="17" rx="6" ry="9" transform="rotate(25 49 17)"/>
+    <ellipse data-f="fell" cx="32" cy="27" rx="18" ry="16"/>
+    <ellipse data-f="schnauze" cx="32" cy="33" rx="9.5" ry="6.5"/>
+    <circle cx="25" cy="25" r="4.4" fill="#fff"/><circle cx="39" cy="25" r="4.4" fill="#fff"/>
+    <circle data-f="iris" cx="25" cy="25" r="3.6"/><circle data-f="iris" cx="39" cy="25" r="3.6"/>
+    <circle cx="25" cy="25" r="2.2" fill="#15100d"/><circle cx="39" cy="25" r="2.2" fill="#15100d"/>
+    <circle cx="26.2" cy="23.8" r="1" fill="#fff"/><circle cx="40.2" cy="23.8" r="1" fill="#fff"/>
+    <ellipse cx="32" cy="30.5" rx="2.6" ry="1.9" fill="#15100d"/>
+    <rect data-f="band" x="20" y="40" width="24" height="4" rx="2"/>
+  </svg>
+  <div><h1 id="titel">Hund</h1><span id="untertitel">Änderungen gelten sofort.</span></div>
+  <button id="zu" title="Schließen (Esc)">✕</button>
+</div>
+<div class="tabs" id="hundtabs"><button class="an" data-tab="koerper">Körper</button><button data-tab="ohren">Ohren und Rute</button><button data-tab="farben">Farben</button><button data-tab="zubehoer">Accessoires</button></div>
+
+<div class="feld" data-feld="koerper">
+  <div class="zeile">
+    <label>Name (Plakette am Halsband)<input type="text" id="name" maxlength="20" placeholder="ohne Namen: Knochen"></label>
+    <label>Rasse<select id="rasse"></select></label>
+    <label>Vorlage übernehmen<select id="vorlage"></select></label>
+    <label>Zeichnung<select id="zeichnung">
+      <option value="keine">einfarbig</option><option value="maske">dunkle Maske</option>
+      <option value="schecke">Schecke (Flecken)</option><option value="blesse">Blesse auf der Stirn</option>
+      <option value="sattel">dunkler Sattel</option><option value="gesicht">helles Gesicht</option><option value="punkte">Punkte</option></select></label>
+  </div>
+  <hr>
+  <div class="regler">
+    <label>Größe dieses Hundes<input type="range" id="gross" min="0.5" max="1.6" step="0.05"></label>
+    <label>Alter: Welpe bis erwachsen<input type="range" id="welpe" min="0" max="1" step="0.1"></label>
+    <label class="schalter">Wird jeden Tag eine Stufe älter<input type="checkbox" id="waechst"></label>
+    <label>Figur: schlank bis dick<input type="range" id="figur" min="0.5" max="1.5" step="0.05"></label>
+    <label>Kopfgröße<input type="range" id="kopf" min="0.7" max="1.3" step="0.02"></label>
+    <label>Schnauzenlänge<input type="range" id="schnL" min="-0.1" max="0.25" step="0.01"></label>
+    <label>Beinlänge<input type="range" id="beinL" min="0.6" max="1.5" step="0.05"></label>
+    <label>Beindicke<input type="range" id="beinD" min="0.6" max="1.5" step="0.05"></label>
+    <label>Rumpflänge<input type="range" id="rumpfL" min="0.75" max="1.35" step="0.05"></label>
+    <label>Brustkorb<input type="range" id="brust" min="0" max="1" step="0.05"></label>
+    <label>Taille<input type="range" id="taille" min="0" max="1" step="0.05"></label>
+    <label>Halslänge<input type="range" id="hals" min="0" max="1" step="0.05"></label>
+    <label>Abfallender Rücken<input type="range" id="ruecken" min="0" max="1" step="0.05"></label>
+    <label>Kopfbreite<input type="range" id="kopfB" min="0.8" max="1.25" step="0.01"></label>
+    <label>Schnauzendicke<input type="range" id="schnB" min="0.7" max="1.4" step="0.02"></label>
+    <label>Fellkragen<input type="range" id="maehne" min="0" max="1" step="0.05"></label>
+    <label>Locken und Pompons<input type="range" id="locken" min="0" max="1" step="0.05"></label>
+    <label>Schwung: ruhig bis wippend<input type="range" id="schwung" min="0" max="2.5" step="0.1"></label>
+  </div>
+  <label class="schalter">Bei Musik mit dem Kopf nicken und wedeln<input type="checkbox" id="musik"></label>
+  <hr>
+  <div class="unten"><button class="knopf rot" id="entfernen">Diesen Hund entfernen</button><span class="klein" id="anzahl"></span></div>
+  <hr>
+  <h2>Sichern und übertragen</h2>
+  <div class="reihe" style="justify-content:flex-start;flex-wrap:wrap"><button class="knopf" id="exportEins">Diesen Hund exportieren …</button><button class="knopf" id="exportAlle">Alle exportieren …</button><button class="knopf" id="importHunde">Importieren …</button></div>
+  <p class="klein" id="dateiHinweis"></p>
+</div>
+
+<div class="feld" data-feld="ohren" hidden>
+  <div class="zeile">
+    <label>Ohren<select id="ohren">
+      <option value="steh">beide stehend</option><option value="haeng">Knickohren (nach vorn geklappt)</option><option value="schlapp">Schlappohren (lang herabhängend)</option><option value="halb">halb stehend (Spitze umgeknickt)</option>
+      <option value="links">links geknickt, rechts stehend</option><option value="rechts">rechts geknickt, links stehend</option></select></label>
+    <label>Rute<select id="rute"><option value="ringel">geringelt</option><option value="stummel">Stummel</option><option value="lang">lang</option>
+      <option value="knick">Knickschwanz</option><option value="buschig">buschig (hängend)</option><option value="puschel">buschig geringelt</option><option value="pompon">Pompon</option><option value="eigen">selbst gezeichnet</option></select></label>
+  </div>
+  <div class="regler">
+    <label>Ohrgröße<input type="range" id="ohrGr" min="0.6" max="1.6" step="0.05"></label>
+    <label>Ohrform: rund bis spitz<input type="range" id="spitz" min="0" max="1" step="0.05"></label>
+    <label>Knickgrad<input type="range" id="knick" min="0" max="1" step="0.05"></label>
+  </div>
+  <div id="zeichnen">
+    <canvas id="rutenbild" width="300" height="210"></canvas>
+    <div><p>Klick in die Fläche setzt einen weiteren Knoten ans Ende, Knoten lassen sich mit der Maus verschieben, Rechtsklick entfernt einen (Seitenansicht, der Hund schaut nach links).</p>
+    <button class="knopf" id="ruteNeu" style="margin-top:8px">Neu beginnen</button></div>
+  </div>
+</div>
+
+<div class="feld" data-feld="farben" hidden>
+  <div class="farben">
+    <label><input type="color" id="fell">Fell</label>
+    <label><input type="color" id="bauch">Bauch</label>
+    <label><input type="color" id="schnauze">Schnauze</label>
+    <label><input type="color" id="ohr">Ohren</label>
+    <label><input type="color" id="pfote">Pfoten</label>
+    <label><input type="color" id="fleck">Flecken</label>
+    <label><input type="color" id="iris">Augen</label>
+    <label><input type="color" id="band">Halsband</label>
+  </div>
+  <label class="schalter">Rosa Bäckchen<input type="checkbox" id="baeckchen"></label>
+  <hr>
+  <h2>Fellmuster malen</h2>
+  <div id="malen">
+    <canvas id="malbild" width="512" height="256"></canvas>
+    <div class="malwerk">
+      <label>Farbe<input type="color" id="malFarbe" value="#35323a"></label>
+      <label>Pinselgröße<input type="range" id="malGr" min="4" max="44" step="1" value="18"></label>
+      <button class="knopf" id="malRadier">Radierer</button>
+      <button class="knopf" id="malLeer">Alles löschen</button>
+    </div>
+  </div>
+  <p>Links der Rumpf von der Seite (der Hund schaut nach rechts, beide Seiten werden gleich bemalt), rechts der Kopf von vorn. Beine, Ohren und Rute behalten ihre Farbe.</p>
+</div>
+
+<div class="feld" data-feld="zubehoer" hidden>
+  <div class="zeile">
+    <label>Schleife<select id="schleife"><option value="keine">keine</option><option value="kopf">auf dem Kopf</option><option value="ohr">am Ohr</option><option value="hals">am Hals</option></select></label>
+    <label>Kleidung<select id="pulli"><option value="keiner">keine</option><option value="weihnacht">Weihnachtspullover</option><option value="jaeger">Jägerjacke</option><option value="jacke">Jäckchen</option><option value="ringel">Ringelpullover</option><option value="regen">Regenmantel</option><option value="biene">Bienenkostüm</option><option value="karo">Karohemd</option><option value="matrose">Matrosenhemd</option><option value="punkte">Pünktchenkleid</option><option value="hawaii">Hawaiihemd</option><option value="trikot">Trikot</option><option value="smoking">Smoking</option><option value="astronaut">Astronautenanzug</option><option value="tracht">Tracht mit Lederhose</option><option value="regenbogen">Regenbogenpullover</option><option value="tarn">Tarnweste</option><option value="herzen">Herzchenpullover</option><option value="warn">Warnweste</option><option value="eigen">Eigenes Design …</option><option value="uniform">Uniform …</option></select></label>
+    <label>Hut<select id="hut"><option value="keiner">keiner</option><option value="zylinder">Zylinder</option><option value="cowboy">Cowboyhut</option><option value="party">Partyhut</option><option value="krone">Krone</option><option value="kappe">Schirmmütze</option><option value="bommel">Bommelmütze</option><option value="koch">Kochmütze</option><option value="stroh">Strohhut</option><option value="zauber">Zauberhut</option><option value="helm">Bauhelm</option><option value="astronaut">Astronautenhelm</option><option value="tracht">Trachtenhut</option><option value="geweih">Rentiergeweih</option><option value="halo">Heiligenschein</option><option value="propeller">Propellermütze</option><option value="blume">Blume im Haar</option><option value="dienst">Kapitänsmütze / Dienstmütze zur Uniform</option></select></label>
+    <label>Brille<select id="brille"><option value="keine">keine</option><option value="sonne">Sonnenbrille</option><option value="rund">runde Brille</option><option value="eckig">eckige Brille</option><option value="herz">Herzbrille</option><option value="monokel">Monokel</option><option value="ski">Skibrille</option><option value="pilot">Pilotenbrille</option><option value="nerd">dicke Hornbrille</option><option value="stern">Sternbrille</option><option value="dreid">Kinobrille (rot und blau)</option></select></label>
+    <label>Auf dem Rücken<select id="tragen"><option value="nichts">nichts</option><option value="rucksack">Rucksack</option><option value="fluegel">Engelsflügel</option><option value="schmetter">Schmetterlingsflügel</option><option value="jetpack">Jetpack (fliegt damit)</option><option value="umhang">Umhang</option><option value="sattel">Sattel</option></select></label>
+    <label>Schildform<select id="schild"><option value="knochen">Knochen</option><option value="rund">oval</option><option value="herz">Herz</option><option value="stern">Stern</option><option value="eckig">eckig</option></select></label>
+    <label>Poloch<select id="po"><option value="nichts">nichts</option><option value="x">X</option><option value="o">O</option></select></label>
+    <label>Bellen<select id="bellTon"><option value="aus">stumm</option><option value="1">Kläffer 1</option><option value="2">Kläffer 2</option><option value="3">Kläffer 3</option><option value="4">Kläffer 4</option><option value="5">Bellen 1</option><option value="6">Bellen 2</option><option value="7">Bellen 3</option><option value="8">Bellen 4</option><option value="9">Wuff 1</option><option value="10">Wuff 2</option><option value="11">Wuff 3</option><option value="12">Wuff 4</option></select></label>
+    <label>Bellt: nie bis oft<input type="range" id="bellLust" min="0" max="3" step="0.1"></label>
+  </div>
+  <div class="farben">
+    <label><input type="color" id="schleifeFarbe">Schleife</label>
+    <label><input type="color" id="pulliFarbe">Kleidung</label>
+    <label><input type="color" id="hutFarbe">Hut</label>
+    <label><input type="color" id="tragenFarbe">Rücken</label>
+  </div>
+  <div id="uniformBlock" hidden>
+    <div class="zeile">
+      <label>Uniform<select id="uniform"><option value="marineDE">Deutsche Marine</option><option value="navyUS">US Navy</option><option value="polizeiDE">Polizei Deutschland</option><option value="polizeiUS">Polizei USA</option><option value="polizeiGB">Polizei Großbritannien</option><option value="polizeiFR">Polizei Frankreich</option><option value="polizeiIT">Carabinieri Italien</option></select></label>
+      <label id="rangZeile">Dienstgrad<select id="rang"></select></label>
+    </div>
+    <p>Die passende Mütze gibt es unter Hut: „Kapitänsmütze / Dienstmütze zur Uniform“. Seeoffiziere tragen ihre Streifen am Ärmel und auf den Schulterklappen.</p>
+  </div>
+  <div id="eigenBlock">
+    <hr>
+    <h2>Eigenes Kleidungsdesign</h2>
+    <div class="zeile">
+      <label>Muster<select id="pulliMuster"><option value="uni">einfarbig</option><option value="ringel">Querstreifen</option><option value="laengs">Längsstreifen</option><option value="punkte">Punkte</option><option value="karo">Karo</option><option value="herzen">Herzen</option><option value="zickzack">Zickzack</option><option value="sterne">Sterne</option><option value="rauten">Rauten</option><option value="wellen">Wellen</option><option value="schach">Schachbrett</option></select></label>
+      <label>Schnitt<select id="pulliSchnitt"><option value="pulli">Pullover (Rumpfmitte)</option><option value="anzug">Anzug (ganzer Körper, Rute schaut heraus)</option></select></label>
+      <label>Am Hals<select id="pulliKragen"><option value="halsband">Halsband darüber</option><option value="fliege">Fliege statt Halsband</option></select></label>
+      <label>Emblem an der Seite<select id="pulliEmblem"><option value="keins">keins</option><option value="kreis">Kreis</option><option value="herz">Herz</option><option value="stern">Stern</option><option value="pfote">Pfote</option><option value="raute">Raute</option><option value="kreuz">Kreuz</option></select></label>
+      <label>Ärmelfarbe<select id="pulliAermelArt"><option value="gleich">wie die Kleidung</option><option value="eigen">eigene Farbe</option></select></label>
+    </div>
+    <div class="farben" style="margin-top:18px">
+      <label><input type="color" id="pulliFarbe2">Musterfarbe</label>
+      <label><input type="color" id="pulliBund">Bündchen, Fliege</label>
+      <label><input type="color" id="pulliEmblemFarbe">Emblem</label>
+      <label><input type="color" id="pulliAermelFarbe">Ärmel</label>
+    </div>
+    <div class="regler" style="margin-top:10px"><label>Mustergröße: grob bis fein<input type="range" id="pulliDichte" min="0.5" max="2" step="0.05"></label><label>Ärmel: ohne bis lang<input type="range" id="pulliAermel" min="0" max="1" step="0.05"></label><label>Emblem: klein bis groß<input type="range" id="pulliEmblemGr" min="0.5" max="2" step="0.05"></label><label>Emblem: hinten bis vorn<input type="range" id="pulliEmblemLage" min="-0.6" max="0.6" step="0.05"></label></div>
+  </div>
+</div>
+
+<div class="feld" data-feld="spielen" hidden>
+  <h2>Spielzeug</h2>
+  <label class="schalter">Ball<input type="checkbox" data-ding="ball"></label>
+  <label class="schalter">Knochen<input type="checkbox" data-ding="knochen"></label>
+  <label class="schalter">Quietscheente<input type="checkbox" data-ding="ente"></label>
+  <label class="schalter">Zerrseil (zwei Hunde ziehen daran)<input type="checkbox" data-ding="seil"></label>
+  <label class="schalter">Frisbee (segelt beim Werfen)<input type="checkbox" data-ding="frisbee"></label>
+  <label class="schalter">Stöckchen<input type="checkbox" data-ding="stock"></label>
+  <label class="schalter">Teddy<input type="checkbox" data-ding="teddy"></label>
+  <p>Spielzeug lässt sich mit der Maus greifen und werfen, der nächste Hund rennt hinterher. Von selbst stupsen die Hunde Ball und Ente an und nagen am Knochen.</p>
+  <hr>
+  <h2>Futter und Wasser</h2>
+  <label class="schalter">Futternapf<input type="checkbox" data-ding="napf"></label>
+  <label class="schalter">Wassernapf<input type="checkbox" data-ding="wasser"></label>
+  <p>Die Hunde fressen und trinken von selbst, bis der Napf leer ist. Ein Klick auf den Napf füllt ihn wieder, mit gedrückter Maustaste lässt er sich verschieben. Ausschalten räumt ihn weg.</p>
+  <hr>
+  <h2>Schlafplätze</h2>
+  <label class="schalter">Körbchen<input type="checkbox" data-ding="korb"></label>
+  <label class="schalter">Hundehütte<input type="checkbox" data-ding="huette"></label>
+  <p>Ein müder Hund geht von selbst zu einem freien Schlafplatz und legt sich hinein. Körbchen und Hütte lassen sich mit gedrückter Maustaste verschieben.</p>
+  <p>Seifenblasen gibt es im Rechtsklick-Menü eines Hundes.</p>
+  <p>Schneller geht es auf dem Desktop: Rechtsklick auf ein Spielzeug oder einen Napf räumt es weg. Hinstellen geht hier oder über das Symbol im Infobereich unter „Spielzeug und Näpfe“; Neues fällt beim Mauspfeil herein.</p>
+</div>
+
+<div class="feld" data-feld="system" hidden>
+  <h2>Laufweg</h2><div class="wahl" id="weg"></div>
+  <p>Mit dem Laufweg „ganzer Desktop“ klettern die Hunde auf die Oberkanten offener Fenster.</p>
+  <h2>Größe</h2><div class="wahl" id="groesse"></div>
+  <hr>
+  <label class="schalter">Automatisch aktualisieren (über WEBITapk)<input type="checkbox" id="updates"></label>
+  <label class="schalter">Mit Windows starten<input type="checkbox" id="autostart"></label>
+  <label class="schalter">Hunde dürfen Fenster anstupsen<input type="checkbox" id="stupsen"></label>
+  <label class="schalter">Pfotenabdrücke (Laufspur und an der Scheibe)<input type="checkbox" id="spuren"></label>
+  <label class="schalter">Zur vollen Stunde bellen<input type="checkbox" id="stunde"></label>
+  <label class="schalter">Jahreszeit: im Winter Mütze und Schnee<input type="checkbox" id="saison"></label>
+  <label class="schalter">Wünsche zeigen (Hunger, Durst, Spielen)<input type="checkbox" id="wuensche"></label>
+  <label class="schalter">Tagesform: morgens munter, abends müde, Nickerchen zwischendurch<input type="checkbox" id="tagesform"></label>
+  <label class="schalter" id="termineZeile" hidden>An Termine aus DeskCalendar erinnern (bellt, bis gekrault wird)<input type="checkbox" id="termine"></label>
+  <div class="regler"><label>Lautstärke beim Bellen<input type="range" id="laut" min="0" max="1" step="0.05"></label></div>
+  <div class="regler"><label>Sprache</label><div class="wahl" id="sprache"><button type="button" data-w="auto">Automatisch</button><button type="button" data-w="de">Deutsch</button><button type="button" data-w="en">English</button></div></div>
+  <div class="zeile">
+    <label>Mauszeiger beachten<select id="mausLust"><option value="aus">gar nicht</option><option value="normal">ab und zu</option><option value="viel">oft</option></select></label>
+    <label>An Pausen erinnern<select id="pauseMin"><option value="0">aus</option><option value="20">alle 20 Minuten</option><option value="30">alle 30 Minuten</option><option value="45">alle 45 Minuten</option><option value="60">jede Stunde</option><option value="90">alle 90 Minuten</option></select></label>
+  </div>
+  <p>Steht der Mauszeiger eine Weile still, kommt ein Hund hin und bettelt. Für die Pause zählt nur die Zeit, in der am Rechner gearbeitet wird.</p>
+  <hr>
+  <h2>Erinnerungen</h2>
+  <div id="erinnerungen"></div>
+  <div class="reihe" style="justify-content:flex-start"><button class="knopf" id="erinnNeu">+ Erinnerung</button></div>
+  <p>Zur eingestellten Uhrzeit bellt ein Hund und zeigt den Text in einer Sprechblase, jeden Tag.</p>
+  <hr>
+  <p>Mit dem Mauszeiger über einem Hund auf und ab streichen krault ihn, Ziehen hebt ihn hoch, Rechtsklick öffnet die Tricks. Strg+Alt+H holt alle Hunde zum Mauspfeil, Strg+Alt+L wirft ein Leckerli.</p>
+  <hr>
+  <h2>Was ist neu</h2>
+  <div id="neues" style="max-height:230px;overflow:auto;font-size:13px;line-height:1.45"></div>
+  <hr>
+  <div class="unten"><span class="klein">Änderungen gelten sofort.</span><button class="knopf rot" id="beenden">DesktopDogs beenden</button></div>
+</div>
+</div>
+<script src="changelog.js"></script>
+<script src="einrichten.js"></script>
+</body>
+</html>

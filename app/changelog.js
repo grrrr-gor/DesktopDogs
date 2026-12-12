@@ -1,0 +1,20 @@
+// Was sich je Fassung geändert hat – neueste zuerst. Wird im Einstellfenster unter „Was ist neu“ gezeigt.
+window.CHANGELOG = [
+  ['0.5.19', '12.12.2026', ['Neuer Name: DesktopDogs – Einstellungen, Hunde und Updates bleiben erhalten', 'Neu: Tracht mit Lederhose, kariertem Hemd, Hosenträgern und Strümpfen (Kleidung) sowie Trachtenhut (Hut)', 'Unter dem Astronautenhelm bleiben die Ohren auch beim Laufen und Springen im Helm']],
+  ['0.5.18', '12.12.2026', ['Neu: Astronautenhelm (Hut) und Astronautenanzug (Kleidung), passend zum Jetpack; unter dem Helm legen sich die Ohren an', 'Mit Jetpack fliegen die Hunde höher und wechseln unterwegs die Höhe']],
+  ['0.5.17', '12.12.2026', ['Behoben: nach einem Griff konnten Klicks auf den Desktop hängen bleiben', 'Einstellfenster scheint stärker durch']],
+  ['0.5.16', '12.12.2026', ['Behoben: nach längerer Laufzeit ließen sich Hunde und Spielzeug nicht mehr greifen', 'Hunde lassen sich auch am Kopf und am Hut greifen', 'Glitzer ist feiner und fällt vom oberen Bildschirmrand herab', 'Das Futter im Napf ist ein matter Haufen aus Brocken']],
+  ['0.5.15', '11.12.2026', ['Regenbogenpullover: über dem Hund schneit es Glitzer, der auf dem Desktop liegen bleibt und nach einer Weile verblasst']],
+  ['0.5.14', '11.12.2026', ['Wie oft ein Hund bellt, lässt sich je Hund einstellen (nie bis oft)']],
+  ['0.5.13', '11.12.2026', ['Jetpack für den Rücken: Hunde heben damit ab, hängen im Flug wie hochgehoben, neigen sich in die Flugrichtung, unten schießen Feuer und Dampf heraus', 'Diese Liste „Was ist neu“']],
+  ['0.5.12', '11.12.2026', ['Macht ein Hund Männchen an der Scheibe, läuft kein anderer davor durch', 'Schulterklappen der Uniformen sitzen seitlich auf den Schultern']],
+  ['0.5.10', '11.12.2026', ['Hunde machen ab und zu Männchen an der Scheibe und lecken sie ab – mit Zunge, Spucke und Leckgeräusch', 'Zerrspiel: das Seil sitzt im Maul, auch bei Welpen und großen Hunden']],
+  ['0.5.9', '11.12.2026', ['Behoben: Hunde in Uniform verschwanden beim Ändern und ließen sich danach nicht mehr hochheben']],
+  ['0.5.8', '11.12.2026', ['Uniformen mit Dienstgraden und Dienstmützen (Marine, Polizei)', 'Apportieren: Ball, Frisbee und Stöckchen werden zum Mauszeiger gebracht', 'Alter von Welpe bis erwachsen, Hunde wachsen jeden Tag', 'Neue Brillen samt Skibrille, mehr Möglichkeiten beim eigenen Kleidungsdesign', 'Größe Mini, alle Spielzeuge lassen sich vergraben, Näpfe merken sich ihren Platz', 'Termine aus dem Kalender, fester Programmort (das Symbol im Infobereich bleibt angeheftet)']],
+  ['0.5.3', '11.12.2026', ['Hunde mit Flügeln flattern und fliegen']],
+  ['0.5.2', '11.12.2026', ['Smoking und Trikot als ganzer Anzug', 'Frisbee fliegt und wird im Sprung gefangen', 'Das Maul bewegt sich passend zum Bellen']],
+  ['0.4.13', '11.12.2026', ['Hunde sichern und übertragen', 'Blinzeln', 'Knochen vergraben und wieder ausgraben']],
+  ['0.4.12', '11.12.2026', ['Spielzeug über das Rechtsklick-Menü holen', 'Einstellfenster mit durchscheinendem Hintergrund']],
+  ['0.4.11', '11.12.2026', ['Mehr Kleidung und Zubehör']],
+  ['0.4.10', '11.12.2026', ['Größe je Hund einstellbar']],
+];

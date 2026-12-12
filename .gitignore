@@ -1,0 +1,7 @@
+node_modules/
+out/
+konfig.json
+# Portal-Einbindung (nicht Teil der Desktop-App)
+web/
+werkzeug/webfork.mjs
+*.log

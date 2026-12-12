@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'">
+<title>Tricks</title>
+<style>
+  /* Kleines Rechtsklick-Menü am Hund: Tricks, Leckerli, Einrichten */
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 8px; background: #14313b; color: #e6f1f3; font: 13px "Segoe UI", sans-serif; user-select: none; display: flex; flex-direction: column; gap: 3px; border: 1px solid #4d7a84; height: 100vh; }
+  b { padding: 2px 8px 6px; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  button { font: inherit; text-align: left; height: 32px; padding: 0 10px; border: 0; border-radius: 7px; background: transparent; color: #e6f1f3; cursor: pointer; }
+  button:hover, button:focus-visible { background: #2ec4b6; color: #06221f; outline: none; }
+  small { padding: 2px 10px; color: #9cc3ca; }
+  .raster { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; }
+  hr { border: 0; border-top: 1px solid #2f5560; margin: 3px 0; width: 100%; }
+  #laune { display: grid; grid-template-columns: 76px 1fr; gap: 5px 8px; align-items: center; padding: 0 10px 6px; font-size: 12px; color: #9cc3ca; }
+  #laune i { height: 7px; border-radius: 4px; background: #2f5560; overflow: hidden; }
+  #laune u { display: block; height: 100%; width: 0; background: #2ec4b6; border-radius: 4px; transition: width .4s; }
+  body { overflow: hidden; }
+  button { height: 30px; flex: none; }
+</style>
+</head>
+<body>
+<b id="wer">Hund</b>
+<div id="laune">
+<span>Hunger</span><i><u data-k="hunger"></u></i>
+<span>Durst</span><i><u data-k="durst"></u></i>
+<span>Spiellaune</span><i><u data-k="lust"></u></i>
+<span>Müdigkeit</span><i><u data-k="muede"></u></i>
+</div>
+<button data-art="sitz">Sitz</button>
+<button data-art="platz">Platz</button>
+<button data-art="pfote">Gib Pfote</button>
+<button data-art="maenn">Männchen</button>
+<hr>
+<button data-art="leckerli">Leckerli werfen</button>
+<button data-art="blasen">Seifenblasen</button>
+<button data-art="jagen">Jagen (bis zum Kraulen)</button>
+<hr>
+<small>Spielzeug herholen</small>
+<div class="raster">
+<button data-art="hol:ball">Ball</button><button data-art="hol:knochen">Knochen</button>
+<button data-art="hol:ente">Ente</button><button data-art="hol:seil">Zerrseil</button>
+<button data-art="hol:frisbee">Frisbee</button><button data-art="hol:stock">Stöckchen</button>
+<button data-art="hol:teddy">Teddy</button><button data-art="hol:napf">Futternapf</button>
+<button data-art="hol:wasser">Wassernapf</button><button data-art="hol:korb">Körbchen</button>
+<button data-art="hol:huette">Hundehütte</button>
+</div>
+<hr>
+<button data-art="verstecken">Verstecken</button>
+<button data-art="einrichten">Einrichten …</button>
+<script src="trick.js"></script>
+</body>
+</html>
