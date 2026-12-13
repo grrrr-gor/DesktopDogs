@@ -1,5 +1,6 @@
 // Was sich je Fassung geändert hat – neueste zuerst. Wird im Einstellfenster unter „Was ist neu“ gezeigt.
 window.CHANGELOG = [
+  ['0.5.43', '13.12.2026', ['Latzhose mit hellem Hemd, Latz samt Tasche, Trägern und Messingknöpfen', 'Skelett-Kostüm mit Rippenbögen, Wirbelsäule, Schulterblättern und Becken statt Streifen', 'Die Kapuze des Hoodies liegt als offene Schale mit hellem Futter im Nacken, vorn hängen die Kordeln']],
   ['0.5.42', '13.12.2026', ['Der Rucksack sitzt hinter dem Kopf und verschwindet nicht mehr unter dem Hinterkopf']],
   ['0.5.41', '13.12.2026', ['Piratenhut neu als Zweispitz mit Goldborte und Totenkopf']],
   ['0.5.40', '13.12.2026', ['Der Umhang weht: er hebt sich beim Laufen, Fliegen und Springen und schwingt bei Drehungen zur Seite', 'Schaut ein Hund erwartungsvoll her, trippeln seine Vorderpfoten vor Freude']],

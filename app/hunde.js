@@ -455,7 +455,7 @@ function baueHund(c) {
       bademantel: { pulliSchnitt: 'pulli', pulliAermel: 1, pulliMuster: 'uni', f: '#f4f1ea', f2: '#ffffff', bund: '#8fb7d9', pulliEmblem: 'keins' },
       dino: { pulliSchnitt: 'anzug', pulliAermel: 1, pulliMuster: 'punkte', f: '#5aa646', f2: '#3d7f33', bund: '#3d7f33', pulliEmblem: 'keins' },
       hai: { pulliSchnitt: 'anzug', pulliAermel: 1, pulliMuster: 'uni', f: '#7d93a8', f2: '#ffffff', bund: '#5f7488', pulliEmblem: 'keins' },
-      skelett: { pulliSchnitt: 'anzug', pulliAermel: 1, pulliMuster: 'ringel', f: '#17171c', f2: '#f2f0e6', bund: '#17171c', pulliEmblem: 'keins', pulliDichte: 0.75 },
+      skelett: { pulliSchnitt: 'anzug', pulliAermel: 1, pulliMuster: 'uni', f: '#17171c', f2: '#f2f0e6', bund: '#17171c', pulliEmblem: 'keins' },
     }[c.pulli];
     if (K) { const { f, f2, bund, ...rest } = K; c = { ...c, pulli: 'eigen', pulliAermelArt: '', pulliKragen: '', pulliEmblemGr: 1, pulliEmblemLage: 0, pulliDichte: 1, ...rest, pulliFarbe: c.pulliFarbe || f, pulliFarbe2: f2, pulliBund: bund }; }
   }
@@ -1067,15 +1067,26 @@ function baueHund(c) {
       }
       ring(-H.lang * 0.25, F('#f2c230', 0.5), 0.035, 1.05); // Gürtel
     } else if (kostuem === 'hoodie') { // Kapuze liegt offen im Nacken, darunter der Saum
-      const kap = new Group(); kap.position.set(0, oben + 0.0, hz - 0.03); kap.rotation.x = -1.15; kg.add(kap);
-      glatt(kap, new SphereGeometry(1, 28, 16, 0, Math.PI * 2, 0, Math.PI * 0.55), F(pf), [0, 0, 0], [0.21, 0.19, 0.19]);
-      glatt(kap, new TorusGeometry(1, 0.1, 8, 32), F(pd), [0, -0.03, 0], [0.2, 0.18, 0.2], [Math.PI / 2, 0, 0]);
+      const kap = new Group(); kap.position.set(0, oben + 0.1, hz - 0.1); kap.rotation.x = -2.0; kg.add(kap);
+      const hell = '#' + new Color(pf).lerp(new Color('#ffffff'), 0.35).getHexString();
+      glatt(kap, new SphereGeometry(1, 28, 16, 0, Math.PI * 2, 0, Math.PI * 0.55), F(pf), [0, 0, 0], [0.27, 0.25, 0.24]);
+      glatt(kap, new SphereGeometry(1, 28, 16, 0, Math.PI * 2, 0, Math.PI * 0.5), F(hell, 0.95), [0, -0.012, 0], [0.245, 0.225, 0.215]);
+      glatt(kap, new TorusGeometry(1, 0.085, 8, 32), F(hell, 0.95), [0, -0.035, 0], [0.26, 0.23, 0.26], [Math.PI / 2, 0, 0]);
+      const kordel = F('#f4f1ea', 0.7);
+      for (const sx of [-1, 1]) { glatt(kg, new CylinderGeometry(0.012, 0.012, 0.2, 8), kordel, [sx * 0.075, -H.bh * 0.5, H.lang * 0.86], [1, 1, 1], [0.25, 0, sx * 0.12]); glatt(kg, geoKugel, kordel, [sx * 0.088, -H.bh * 0.5 - 0.11, H.lang * 0.83], [0.02, 0.032, 0.02]); }
       ring(-H.lang * 0.55, F(pd), 0.04, 1.05); // Saum
       glatt(kg, geoKugel, F(pd), [0, -H.bh * 0.95, H.lang * 0.2], [H.bw * 0.5, 0.05, 0.16]); // Bauchtasche
     } else if (kostuem === 'latzhose') { // Träger über die Schultern, Messingknöpfe am Latz
       const mk = new MeshStandardMaterial({ color: 0xe0b040, roughness: 0.35, metalness: 0.6 });
-      for (const sx of [-1, 1]) { const tr = glatt(kg, new TorusGeometry(1, 0.045, 8, 40), F(pd), [sx * H.bw * 0.42, 0, H.lang * 0.45], [H.bw * 0.72, H.bh * quer(H.lang * 0.45) * 1.06, 1], [0, sx * 0.25, 0]); tr.scale.z = 1;
-        glatt(kg, geoKugel, mk, [sx * H.bw * 0.6, H.bh * 0.62, H.lang * 0.5], [0.035, 0.035, 0.025]); }
+      const hemd = F(c.pulliFarbe2 || '#f4f1ea', 0.9), naht = F('#e8c060', 0.6);
+      glatt(kg, new SphereGeometry(1, 36, 16, 0, Math.PI * 2, 0, Math.PI * 0.47), hemd, [0, 0, 0], [H.bw * 1.035, H.lang * 1.0, H.bh * 1.035], [Math.PI / 2, 0, 0]); // Hemd über Brust und Schultern
+      for (const sx of [-1, 1]) { // Träger vom Bund über die Schulter zum Latz, vorn ein Messingknopf
+        glatt(kg, new TorusGeometry(1, 0.05, 8, 40, Math.PI * 1.02), F(pf), [sx * H.bw * 0.4, 0, H.lang * 0.42], [H.bw * 0.74, H.bh * quer(H.lang * 0.42) * 1.075, 1], [0, sx * 0.22, sx > 0 ? -0.05 : 0.08]);
+        glatt(kg, geoKugel, mk, [sx * H.bw * 0.5, -H.bh * 0.12, H.lang * 0.83], [0.036, 0.036, 0.026]);
+      }
+      glatt(kg, geoKugel, F(pf), [0, -H.bh * 0.42, H.lang * 0.74], [H.bw * 0.62, H.bh * 0.5, H.lang * 0.22]); // Latz auf der Brust
+      glatt(kg, geoKugel, F(pd), [0, -H.bh * 0.5, H.lang * 0.93], [H.bw * 0.3, H.bh * 0.2, 0.03]); // Latztasche
+      ring(H.lang * 0.1, naht, 0.012, 1.065); // Steppnaht am Bund
       ring(H.lang * 0.12, F(pd), 0.035, 1.04); // Bund
     } else if (kostuem === 'bademantel') { // Schalkragen, Gürtel mit Knoten und zwei Enden
       const gf = F(c.pulliBund, 0.9);
@@ -1091,8 +1102,15 @@ function baueHund(c) {
       for (let i = 0; i < n; i++) { const z = z0 + (z1 - z0) * i / (n - 1), gr = 1 - 0.12 * Math.abs(i - 1.5); glatt(kg, new ConeGeometry(0.1, 0.3, 4), zm, [0, oben * quer(z) + 0.09 * gr, z], [0.45, gr, 1], [-0.25 - 0.25 * i / n, 0, 0]); }
       for (const [a, gr] of [[0.15, 0.8], [0.6, 1], [1.05, 0.8]]) glatt(kc, new ConeGeometry(0.07, 0.17, 4), zm, [0, R.kh * Math.cos(a) + 0.05 * gr * Math.cos(a), -0.5 * Math.sin(a) - 0.05 * gr * Math.sin(a)], [0.45, gr, 1], [-a, 0, 0]);
     } else if (kostuem === 'skelett') { // Wirbelsäule aus hellen Knochenperlen über den Rippenstreifen
-      const kn = F('#f2f0e6', 0.6), z0 = Math.min(hz - 0.04, H.lang * 0.4), z1 = -H.lang * 0.85, n = 7;
-      for (let i = 0; i < n; i++) { const z = z0 + (z1 - z0) * i / (n - 1); glatt(kg, geoKugel, kn, [0, oben * quer(z) + 0.015, z], [0.05, 0.035, 0.045]); }
+      const kn = F('#f2f0e6', 0.6), z0 = Math.min(hz - 0.04, H.lang * 0.4), z1 = -H.lang * 0.85, n = 9;
+      for (let i = 0; i < n; i++) { const z = z0 + (z1 - z0) * i / (n - 1); glatt(kg, geoKugel, kn, [0, oben * quer(z) + 0.02, z], [0.055, 0.04, 0.042]); }
+      const bogen = Math.PI * 1.36; // Rippen: helle Bögen vom Rückgrat über beide Flanken, der Bauch bleibt frei
+      for (let i = 0; i < 5; i++) { const z = H.lang * (0.42 - 0.2 * i), d = 0.03 - 0.003 * i;
+        glatt(kg, new TorusGeometry(1, d, 6, 36, bogen), kn, [0, 0, z], [H.bw * quer(z) * 1.045, H.bh * quer(z) * 1.045, 1], [0, 0, Math.PI / 2 - bogen / 2]); }
+      for (const sx of [-1, 1]) { // Schulterblatt und Becken
+        glatt(kg, geoKugel, kn, [sx * H.bw * 0.93, H.bh * 0.25, H.lang * 0.6], [0.03, 0.11, 0.075], [0, 0, sx * 0.25]);
+        glatt(kg, geoKugel, kn, [sx * H.bw * 0.86, H.bh * 0.3, -H.lang * 0.66], [0.03, 0.09, 0.1], [0, 0, sx * 0.3]);
+      }
     } else { // Hai: Rückenflosse
       const z = Math.min(hz - 0.14, 0);
       glatt(kg, new ConeGeometry(0.19, 0.46, 14), F(pf), [0, oben * quer(z) + 0.18, z - 0.03], [0.26, 1, 1], [-0.5, 0, 0]);
