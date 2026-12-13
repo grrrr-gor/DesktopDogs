@@ -807,20 +807,22 @@ function baueHund(c) {
       const ry = Math.cos(u) * gr[1], rr = Math.sin(u);
       glatt(helm, new TorusGeometry(rr, 0.07, 14, 48), new MeshStandardMaterial({ color: 0xd9dee5, roughness: 0.3, metalness: 0.55 }), [0, ry - 0.02, 0], [gr[0] * 1.03, gr[2] * 1.03, 1], [P / 2, 0, 0]);
       glatt(helm, new TorusGeometry(rr + 0.04, 0.026, 10, 48), new MeshStandardMaterial({ color: 0xe2572b, roughness: 0.5 }), [0, ry + 0.06, 0], [gr[0] * 1.03, gr[2] * 1.03, 1], [P / 2, 0, 0]);
-    } else if (c.hut === 'pirat') { // Dreispitz: flache Krone, drei hochgeschlagene Krempen mit goldener Borte, vorn der Totenkopf
-      const pg = new Group(); pg.scale.setScalar(1.5); pg.position.y = -0.05; hg.add(pg);
-      const halb = new SphereGeometry(1, 28, 14, 0, Math.PI * 2, 0, Math.PI / 2);
-      glatt(pg, halb, hutM, [0, 0.0, 0], [0.25, 0.17, 0.25]);
-      for (const w of [0, 2.094, -2.094]) {
-        const kg = new Group(); kg.rotation.y = w; pg.add(kg);
-        glatt(kg, geoKugel, hutM, [0, 0.085, 0.27], [0.33, 0.115, 0.035], [-0.42, 0, 0]);
-        glatt(kg, geoKugel, gold, [0, 0.165, 0.238], [0.27, 0.016, 0.018], [-0.42, 0, 0]);
-      }
-      glatt(pg, geoKugel, hell, [0, 0.1, 0.31], [0.05, 0.046, 0.016], [-0.42, 0, 0]);
-      glatt(pg, geoKugel, hell, [0, 0.062, 0.322], [0.03, 0.022, 0.014], [-0.42, 0, 0]);
-      for (const sx of [-1, 1]) {
-        glatt(pg, geoKugel, hutM, [sx * 0.019, 0.105, 0.325], [0.012, 0.014, 0.006]);
-        glatt(pg, geoKapsel, hell, [0, 0.07, 0.3], [0.009, 0.05, 0.009], [-0.42, 0, sx * 0.95]);
+    } else if (c.hut === 'pirat') { // Piratenhut als Zweispitz: runde Krone, vorn und hinten eine hochgeschlagene Bogenkrempe mit goldener Borte, vorn der Totenkopf
+      const pg = new Group(); pg.scale.setScalar(1.35); pg.position.y = -0.03; hg.add(pg);
+      const halb = new SphereGeometry(1, 32, 14, 0, Math.PI * 2, 0, Math.PI / 2);
+      glatt(pg, halb, hutM, [0, 0, 0], [0.24, 0.2, 0.19]);
+      for (const v of [1, -1]) {
+        const kg = new Group(); kg.position.set(0, -0.015, v * 0.125); kg.rotation.x = v * 0.2; pg.add(kg);
+        glatt(kg, halb, hutM, [0, 0, 0], [0.4, 0.27, 0.03]);
+        glatt(kg, new TorusGeometry(1, 0.045, 8, 40, Math.PI), gold, [0, 0, 0], [0.4, 0.27, 0.45]);
+        if (v > 0) {
+          glatt(kg, geoKugel, hell, [0, 0.135, 0.032], [0.055, 0.05, 0.014]);
+          glatt(kg, geoKugel, hell, [0, 0.09, 0.032], [0.032, 0.024, 0.012]);
+          for (const sx of [-1, 1]) {
+            glatt(kg, geoKugel, hutM, [sx * 0.021, 0.14, 0.045], [0.013, 0.015, 0.005]);
+            glatt(kg, geoKapsel, hell, [0, 0.1, 0.028], [0.009, 0.075, 0.008], [0, 0, sx * 0.95]);
+          }
+        }
       }
     } else if (c.hut === 'wikinger') { // Helm mit Stirnreif, Nasenschutz, Nieten und zwei geschwungenen Hörnern
       const stahl = new MeshStandardMaterial({ color: c.hutFarbe || '#9aa3ad', roughness: 0.35, metalness: 0.75 }), horn = new MeshStandardMaterial({ color: 0xf1e6cf, roughness: 0.55 });
