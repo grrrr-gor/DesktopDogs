@@ -976,11 +976,12 @@ function baueHund(c) {
     const hz = 0.51 + H.dz + 0.03 * hals - 0.5 * kopfMass - 0.07, frei = Math.max(0.2, hz + H.lang * 0.9);
     const oben = H.bh * 0.96, gurt = z => glatt(tg, new TorusGeometry(1, 0.045, 8, 40), dunkel, [0, 0, z], [H.bw * Math.sqrt(1 - (z / H.lang) ** 2) * 1.03, H.bh * Math.sqrt(1 - (z / H.lang) ** 2) * 1.03, 1]);
     if (c.tragen === 'rucksack') {
-      gurt(0.2); gurt(-0.08);
-      glatt(tg, geoKugel, tm, [0, oben + 0.1, 0.06], [0.2, 0.17, 0.24]);
-      glatt(tg, geoKugel, dunkel, [0, oben + 0.08, -0.17], [0.14, 0.1, 0.08]);
-      glatt(tg, geoKugel, dunkel, [0, oben + 0.22, 0.06], [0.205, 0.05, 0.245]);
-      glatt(tg, geoKugel, new MeshStandardMaterial({ color: 0xf0c030, roughness: 0.35, metalness: 0.5 }), [0, oben + 0.12, -0.25], [0.025, 0.025, 0.02]);
+      const rz = Math.min(0, hz - 0.32); // rückt hinter den Kopf, wenn der weit über den Rücken ragt
+      gurt(0.2 + rz); gurt(-0.08 + rz);
+      glatt(tg, geoKugel, tm, [0, oben + 0.1, 0.06 + rz], [0.2, 0.17, 0.24]);
+      glatt(tg, geoKugel, dunkel, [0, oben + 0.08, -0.17 + rz], [0.14, 0.1, 0.08]);
+      glatt(tg, geoKugel, dunkel, [0, oben + 0.22, 0.06 + rz], [0.205, 0.05, 0.245]);
+      glatt(tg, geoKugel, new MeshStandardMaterial({ color: 0xf0c030, roughness: 0.35, metalness: 0.5 }), [0, oben + 0.12, -0.25 + rz], [0.025, 0.025, 0.02]);
     } else if (c.tragen === 'fluegel') {
       // Vogelflügel: sitzen hinter den Schultern, sind nach hinten geneigt (die Oberseite zeigt schräg nach oben) und haben ein Handgelenk,
       // an dem die Handschwingen dem Arm beim Schlagen nachlaufen
